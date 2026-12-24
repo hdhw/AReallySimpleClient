@@ -33,4 +33,9 @@ abstract class MinecraftMixin {
 	private int whisker$menuFps(int cap) {
 		return 144;
 	}
+
+	@ModifyReturnValue(method = "getMaxFramerate", at = @At("RETURN"))
+	private int whisker$background(int fps) {
+		return Modules.BACKGROUND.enabled() && !org.lwjgl.opengl.Display.isActive() ? Math.min(fps, 30) : fps;
+	}
 }

@@ -5,6 +5,8 @@ A free, open source Minecraft 1.8.9 PvP client with its own menus, HUD and cosme
 ![Throwing yourself across the menu, then a small you across the snow](docs/throw.gif)
 ![Outfits with ears and tails, next to Mini You](docs/outfits.png)
 ![Menu](docs/menu.png)
+![Before, then the same player after adding a PNG: with armor, with a cape and in first person](docs/skins.png)
+![Skin page](docs/skin-page.png)
 ![Wardrobe](docs/cosmetics.png)
 ![Emotes](docs/emotes.png)
 ![Lyrics in the air, a painted sky, emotes and trails](docs/visuals.png)
@@ -39,26 +41,36 @@ This builds Whisker, makes a `Whisker` folder in Prism with all five mods, and p
 
 | | |
 |---|---|
-| HUD | FPS, CPS, ping, reach, combo, coordinates, potions, clock, keystrokes, armor, speed, direction, server, play time, memory, healing, lyrics. **Move HUD** lets you drag to move, scroll to resize and right-click to edit |
-| PvP | Toggle sprint and sneak, 1.7 block hitting, hit delay fix, hurt camera strength, custom crosshair, hit marker, hit color, hit particles, kill effects, hit sound, click pulse, low fire |
-| Chat | Kill Say, Auto GG, name ping, chat time, ping as numbers in the player list |
+| HUD | FPS, CPS, ping, reach, combo, coordinates, potions, clock, keystrokes, armor, speed, direction, server, play time, memory, healing, held item count, saturation, session stats, stopwatch, day, biome, lyrics. The arrows at the top right (**Move HUD**) let you drag to move, scroll to resize and right-click to edit |
+| PvP | Toggle sprint and sneak, 1.7 block hitting, hit delay fix, hurt camera strength, custom crosshair, hit marker, hit color, hit particles, kill effects, hit sound, click pulse, low fire, hitboxes, steady FOV |
+| Chat | Kill Say, Auto GG, name ping, chat time, stacked repeats, 2000 lines of history, ping as numbers in the player list |
 | Fun | Mini You (hold G to grab, let go to throw), lyrics in the air, 16 emotes (hold B, scroll for more), player trail, shot trails, jump rings, sparkles, painted skies with shooting stars, a pet that talks |
-| Visual | Zoom (C), freelook (Left Alt), fullbright, scoreboard, block outline, time changer, clear weather, hand view, item physics, motion blur, stretched view |
-| Speed | Max FPS mode, entity distance |
+| Visual | Zoom (C), freelook (Left Alt), fullbright, scoreboard, block outline, time changer, clear weather, hand view, item physics, motion blur, stretched view, boss bar, own name tag, TNT timer, enchant color |
+| Speed | Max FPS mode, entity distance, no fog, 30 FPS in the background |
 | Wardrobe | 127 cosmetics: 26 capes, 33 hats (10 are ears), 14 face pieces, 12 wings, 10 tails, 11 auras, 21 pets. Point at one to try it on, click to wear it, pick a colour below yourself. Drag beside yourself to spin, or grab yourself and throw |
+| Skin | Wear any skin PNG right away, on you or on everyone. Classic or slim arms |
 | Profiles | Separate setups that you can copy and paste as text |
 
 For your own cape, put a PNG in the folder that **Wardrobe > Capes > Your own** opens.
 
+**Change your skin in-game**
+
+1. Open **Skin** in the menu and press **Add PNG**, or drop files in the folder that **Folder** opens.
+2. Pick a 64x64 or 64x32 skin. You wear it right away, without leaving the server.
+
+Only you see it. Other players and your Minecraft account keep your real skin; to change that one, use the Minecraft launcher or website. Whisker keeps a copy of each PNG in `config/whisker/skins`. **Auto** picks slim arms when the picture has no pixels where classic arms would be. **On everyone** puts it on all players on your screen.
+
 **Good to know**
 - **Mini You** is off until you turn it on. It wears what you wear, bounces off blocks, sees stars after a hard hit, then gets up and runs back. It is only a picture: it can't hit, block or push anything, and other players can't see it.
-- Click a mod to see its settings on the right. Its switch turns it on or off. Start typing to search.
+- Click a mod's name for its settings. Its switch turns it on or off. Start typing to search.
 - **Kill Say** is off by default because some servers mute people for it. Split messages with `|`, and `{victim}` becomes the name. It counts a kill when the server's kill message names you as the killer.
 - **Auto GG** is on. It says gg once when a "Victory", "Game over" or "Winner:" title or message shows up, but not when a player types one. If your server words it differently, add its words under **Also when chat says**.
 - Both leave at least 3 seconds between messages, and can't run commands, so pasting someone's profile is safe.
 - **Lyrics** work with the Spotify desktop app on Windows, without signing in anywhere. Windows says which song is playing, and the song's title, artist, album and length go to [lrclib.net](https://lrclib.net) to find the words. That is a free database written by its users, so some songs are missing or slightly off. You then see the song's name instead, and **Earlier (seconds)** fixes the timing. Both lyrics mods are off until you turn them on.
 - Shot trails only follow your own pearls, arrows and snowballs. The game doesn't say who threw what, so it goes by things that appear next to you right after you used an item.
-- Only you can see your cosmetics, emotes and effects. There is no server behind them, and none of them send anything to the server you play on.
+- **Hitboxes** are the same boxes as F3+B, and walls still hide them.
+- **TNT Timer** counts the normal 4 second fuse. The server doesn't send the real one, so it is off where a server changes it.
+- Only you can see your skin, cosmetics, emotes and effects. There is no server behind them, and none of them send anything to the server you play on.
 - Freelook and the hit delay fix are off by default because some servers ban them. Hypixel does not allow freelook. Check the rules first.
 
 ## FPS
@@ -71,12 +83,12 @@ Measured with version 0.4.0 on a laptop with an i5-13420H and RTX 2050 at 1280x7
 | Whisker | 981 | 284 | 1268 | 699, wearing one of each | 739 |
 | Whisker, Max FPS mode (6 chunks, fast graphics) | 1192 | 392 | 1345 | 945, wearing one of each | 893 |
 
-Every number is the average of two runs, taken in turns.
+Every number is the average of two runs, taken in turns. 0.6.0 took as much time per frame as 0.5.0 when both were tested in turns.
 
 - **1000 FPS:** Max FPS mode gets there while looking at the world. The normal setup got 955 and 1006.
 - **With every visual on at once** (lyrics, sky, sparkles, trails, blur and the rest) it was 729 FPS against 978 without, or 806 against 1082 in Max FPS mode. The painted sky costs the most.
 - **A hot laptop or a second game** can cut these in half.
-- **Cosmetics** cost about 0.2 ms per frame when you wear one of each. The open menu costs about 0.6 ms, and nothing when closed.
+- **Cosmetics** cost about 0.2 ms per frame when you wear one of each. The open menu costs about 0.4 ms (0.6.0), and nothing when closed.
 - The speed comes mostly from Argentum and Sarcio.
 
 Measure it yourself, with other games closed:
@@ -110,13 +122,28 @@ public static final Module FULLBRIGHT = module("fullbright", "Fullbright", "Ligh
 hat("crown", "Crown", 0xFFC23D, Hats::crown);
 ```
 
-**Add something to the world:** draw it from `WorldFx.render`. `runSmoke -Pjvm=-Dwhisker.fx=true` takes pictures of all of these in about a minute and a half, `-Dwhisker.throw=true` does it for throwing, and `-Dwhisker.gallery=true` for every cosmetic.
+**Add something to the world:** draw it from `WorldFx.render`. `runSmoke -Pjvm=-Dwhisker.fx=true` takes pictures of all of these in about a minute and a half, `-Dwhisker.throw=true` does it for throwing, `-Dwhisker.skin=true` for skins, `-Dwhisker.extras=true` for the mods added in 0.6, and `-Dwhisker.gallery=true` for every cosmetic.
 
 The code uses [Feather](https://github.com/OrnitheMC/feather-mappings) mappings (build 2) through [Ploceus](https://github.com/OrnitheMC/ploceus) and Fabric Loom. Want to send something in? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Known issues
 
 - After joining a world, far terrain can stay hidden until you move the camera. That is how Argentum checks what is visible.
+
+## Not there yet
+
+Ideas that other clients have and Whisker doesn't. Want to build one? Open an issue first.
+
+- Waypoints
+- A skin for one certain player, or by username
+- Skins with more pixels than 64x64
+- Tab list, scoreboard and chat settings, such as moving or resizing them
+- Arrow and block counters that show only in fights
+- Texture pack switcher with previews, and pack info on the HUD
+- Quick chat messages on a key
+- Nick hider
+- Replays and screenshot tools
+- Linux and macOS
 
 ## Credits
 

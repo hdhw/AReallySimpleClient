@@ -100,6 +100,7 @@ public final class Bench {
 		}
 		if (Boolean.getBoolean("whisker.cost")) {
 			cost("the HUD menu", 12, () -> Smoke.menu("Mods"), () -> mc.openScreen(null));
+			cost("the skin menu", 12, () -> Smoke.menu("Skin"), () -> mc.openScreen(null));
 			cost("the cosmetics menu", 12, () -> Smoke.menu("Wardrobe"), () -> mc.openScreen(null));
 			step(0, () -> {
 				mc.openScreen(null);

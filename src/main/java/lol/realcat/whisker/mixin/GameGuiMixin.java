@@ -29,6 +29,11 @@ abstract class GameGuiMixin {
 		return shown && !whisker$crosshair;
 	}
 
+	@Inject(method = "renderBossBars", at = @At("HEAD"), cancellable = true)
+	private void whisker$bossBar(CallbackInfo ci) {
+		if (!Modules.BOSS_BAR.enabled()) ci.cancel();
+	}
+
 	@Inject(method = "renderScoreboardObjective", at = @At("HEAD"), cancellable = true)
 	private void whisker$sidebar(ScoreboardObjective objective, Window window, CallbackInfo ci) {
 		if (!Modules.SCOREBOARD.enabled()) ci.cancel();

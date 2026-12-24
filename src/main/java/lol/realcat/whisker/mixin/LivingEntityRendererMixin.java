@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.*;
 import com.llamalad7.mixinextras.injector.wrapoperation.*;
 import net.minecraft.client.*;
 import net.minecraft.entity.*;
+import net.minecraft.entity.living.LivingEntity;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
@@ -14,6 +15,12 @@ import net.minecraft.client.render.entity.LivingEntityRenderer;
 @Mixin(LivingEntityRenderer.class)
 abstract class LivingEntityRendererMixin {
 	private static final String SETUP = "setupOverlayColor(Lnet/minecraft/entity/living/LivingEntity;FZ)Z", PUT = "Ljava/nio/FloatBuffer;put(F)Ljava/nio/FloatBuffer;";
+
+	@ModifyReturnValue(method = "shouldRenderNameTag(Lnet/minecraft/entity/living/LivingEntity;)Z", at = @At("RETURN"))
+	private boolean whisker$ownName(boolean shown, LivingEntity entity) {
+		Minecraft mc = Minecraft.getInstance();
+		return shown || Modules.OWN_NAME.enabled() && entity == mc.player && mc.options.perspective != 0 && !lol.realcat.whisker.fx.Ragdoll.posing() && !entity.isInvisible() && Minecraft.isDisplayGui();
+	}
 
 	@ModifyArg(method = SETUP, at = @At(value = "INVOKE", target = PUT, ordinal = 0, remap = false))
 	private float whisker$red(float v) {

@@ -19,6 +19,7 @@ public final class Ragdoll {
 	private static final double GRAVITY = 24, FASTEST = 32;
 	/** The body being drawn right now, so the model knows whether to flop. */
 	private static Ragdoll drawn;
+	private static boolean posing;
 
 	public final double size;
 	public State state = State.STANDING;
@@ -209,7 +210,9 @@ public final class Ragdoll {
 		e.pitch = e.lastPitch = 0;
 		var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
 		dispatcher.setRenderShadow(false);
+		posing = true;
 		dispatcher.render(e, 0, 0, 0, 0, tickDelta);
+		posing = false;
 		dispatcher.setRenderShadow(true);
 		e.bodyYaw = body;
 		e.lastBodyYaw = lastBody;
@@ -218,6 +221,11 @@ public final class Ragdoll {
 		e.lastPitch = lastPitch;
 		e.headYaw = head;
 		e.lastHeadYaw = lastHead;
+	}
+
+	/** Whether you are being drawn as a model, in a menu or as Mini You, instead of where you stand. */
+	public static boolean posing() {
+		return posing;
 	}
 
 	/** Whether the player being drawn sees stars. */

@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Locale;
 import lol.realcat.whisker.cosmetics.Cosmetics;
 import lol.realcat.whisker.cosmetics.Cosmetics.Slot;
+import lol.realcat.whisker.cosmetics.SkinArt;
+import lol.realcat.whisker.cosmetics.Skins;
 import lol.realcat.whisker.ui.MenuScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -53,6 +55,14 @@ public final class Smoke {
 			throwing();
 			return;
 		}
+		if (Boolean.getBoolean("whisker.skin")) {
+			skins();
+			return;
+		}
+		if (Boolean.getBoolean("whisker.extras")) {
+			extras();
+			return;
+		}
 		if (Boolean.getBoolean("whisker.fx")) {
 			visuals();
 			return;
@@ -79,16 +89,17 @@ public final class Smoke {
 		});
 		shot("7-menu-mods");
 		step(0, () -> {
-			Module first = Modules.ALL.getFirst();
-			boolean before = first.enabled();
-			// The first tile and its switch, laid out like MenuScreen does it.
-			int x = get("px") + 10, w = get("split") - 8 - get("px") - 24, columns = Math.max(1, w / 140), tile = (w - (columns - 1) * 6) / columns, y = get("top") + 82;
-			click(x + tile - 16, y);
+			var hud = Modules.ALL.stream().filter(m -> m.category == Module.Category.HUD).toList();
+			Module first = hud.getFirst(), second = hud.get(1);
+			boolean before = first.enabled(), other = second.enabled();
+			// The first row and its switch, laid out like MenuScreen does it.
+			int x = get("px") + 12, column = (get("pw") - 40) / 2, y = get("top") + 60;
+			click(x + column - 10, y);
 			check(first.enabled() != before, "clicking a switch toggles the mod");
-			click(x + tile - 16, y);
-			check(first.enabled() == before, "clicking again toggles it back");
-			click(x + tile + 6 + 40, y);
-			check(field(MenuScreen.class, "picked").get(null) == Modules.ALL.get(1) && Modules.ALL.get(1).enabled(), "clicking a tile shows it without toggling it");
+			click(x + column - 10, y);
+			check(first.enabled() == before && field(MenuScreen.class, "picked").get(null) == null, "clicking again toggles it back");
+			click(x + column + 16 + 30, y);
+			check(field(MenuScreen.class, "picked").get(null) == second && second.enabled() == other, "clicking a name opens its settings without toggling it");
 		});
 		shot("8-picked");
 		for (Module m : List.of(Modules.KILL_SAY, Modules.AUTO_GG, Modules.CROSSHAIR, Modules.KILL_EFFECT, Modules.BLOCK_OUTLINE, Modules.ZOOM)) {
@@ -177,6 +188,247 @@ public final class Smoke {
 			step(0, () -> mc.openScreen(new Gallery(s, angle, start)));
 			shot("g-" + s.name().toLowerCase(Locale.ROOT) + from);
 		}
+	}
+
+	private static java.nio.file.Path picture(String name, java.awt.image.BufferedImage image) throws java.io.IOException {
+		var file = java.nio.file.Files.createDirectories(java.nio.file.Path.of("test-skins")).resolve(name + ".png");
+		javax.imageio.ImageIO.write(image, "png", file.toFile());
+		return file;
+	}
+
+	private static void look(int view, float pitch) {
+		mc.options.perspective = view;
+		mc.player.pitch = pitch;
+	}
+
+	/** Swaps skins in the middle of a game. */
+	private static void skins() {
+		var old = new Object() { net.minecraft.resource.Identifier skin; String arms; net.minecraft.client.entity.living.player.RemoteClientPlayerEntity other; };
+		step(0, () -> {
+			for (Module m : Modules.ALL) m.reset();
+			undress();
+			for (String key : List.of("skin", "skin_arms", "skin_everyone")) Whisker.profiles.cosmetics.remove(key);
+			Whisker.profiles.cosmetics.put(Slot.CAPE.name(), "cat_face");
+			Skins.reload();
+			for (String name : Skins.names()) java.nio.file.Files.delete(Skins.folder().resolve(name + ".png"));
+			Skins.reload();
+			look(2, 8);
+			old.skin = mc.player.getSkinTextureLocation();
+			old.arms = mc.player.getModelType();
+			check(Skins.names().isEmpty() && Skins.wornName() == null, "no skins to start with");
+		});
+		step(10, () -> {});
+		shot("s1-before");
+		step(0, () -> menu("Skin"));
+		shot("s2-page-empty");
+		step(0, () -> {
+			Skins.add(picture("Orange hoodie", SkinArt.hoodie(0xFF8A4C, 0xFFE0C0, true, false)));
+			check("Orange hoodie".equals(Skins.wornName()), "adding a PNG puts it on");
+			check(!mc.player.getSkinTextureLocation().equals(old.skin) && mc.player.getModelType().equals("slim"), "you are drawn with it at once, with slim arms");
+			mc.openScreen(null);
+			mc.player.inventory.armor[2] = new net.minecraft.item.ItemStack(net.minecraft.item.Items.IRON_CHESTPLATE);
+		});
+		shot("s3-after-armor");
+		step(0, () -> {
+			mc.getServer().getPlayerManager().get(mc.player.getName()).inventory.clear();
+			mc.player.inventory.clear();
+			look(1, 8);
+		});
+		shot("s4-after-cape");
+		step(0, () -> look(0, 8));
+		shot("s5-hand-slim");
+		step(0, () -> {
+			Skins.add(picture("Old blue", SkinArt.hoodie(0x4D8DFF, 0xFFFFFF, false, true)));
+			check(mc.player.getModelType().equals("default"), "a 64x32 skin loads and gets classic arms");
+			for (var bad : List.of(picture("Huge", new java.awt.image.BufferedImage(300, 200, java.awt.image.BufferedImage.TYPE_INT_ARGB)), java.nio.file.Files.writeString(java.nio.file.Path.of("test-skins/words.png"), "not a picture at all, sorry about that"))) {
+				String said = null;
+				try {
+					Skins.add(bad);
+				} catch (java.io.IOException e) {
+					said = e.getMessage();
+				}
+				check(said != null && "Old blue".equals(Skins.wornName()), "a bad file is refused: " + said);
+				Skins.notice = said;
+			}
+		});
+		shot("s5-hand-classic");
+		step(0, () -> {
+			Skins.add(picture("Mint", SkinArt.hoodie(0x93F0C4, 0x5A5566, true, false)));
+			Skins.add(picture("Mint", SkinArt.hoodie(0xC9ADFF, 0xFFF0F5, false, false)));
+			check(Skins.names().contains("Mint 2"), "a different skin with the same name doesn't write over the first");
+			Skins.wear("Orange hoodie");
+			menu("Skin");
+			Skins.notice = "Skins are 64x64 or 64x32. This is 300x200.";
+		});
+		shot("s6-page-error");
+		step(0, () -> Skins.notice = "");
+		shot("s6-page");
+		step(0, () -> {
+			// Another player, who should keep their own skin until told otherwise.
+			mc.openScreen(null);
+			double a = Math.toRadians(mc.player.yaw);
+			old.other = new net.minecraft.client.entity.living.player.RemoteClientPlayerEntity(mc.world, new com.mojang.authlib.GameProfile(new java.util.UUID(0, 2), "Tester"));
+			old.other.setPositionAndAngles(mc.player.x - Math.sin(a) * 3 - Math.cos(a), mc.player.y, mc.player.z + Math.cos(a) * 3 - Math.sin(a), mc.player.yaw + 180, 0);
+			mc.world.addEntity(old.other);
+			check(!old.other.getSkinTextureLocation().equals(mc.player.getSkinTextureLocation()), "others keep their own skin");
+		});
+		shot("s7-other-own");
+		step(0, () -> {
+			Skins.everyone(true);
+			check(old.other.getSkinTextureLocation().equals(mc.player.getSkinTextureLocation()), "On everyone puts it on others too");
+		});
+		shot("s7-other-everyone");
+		step(0, () -> {
+			Skins.everyone(false);
+			mc.world.removeEntity(old.other);
+			Skins.arms("Classic");
+			check(mc.player.getModelType().equals("default"), "arms can be set by hand");
+			Skins.arms("Auto");
+			Whisker.profiles.switchTo(Whisker.profiles.active());
+			check("Orange hoodie".equals(Skins.wornName()), "it is still on after loading the profile again");
+			Modules.MINI_YOU.setEnabled(true);
+			look(1, 20);
+		});
+		step(30, () -> {});
+		shot("s8-mini");
+		step(0, () -> {
+			Modules.MINI_YOU.reset();
+			java.nio.file.Files.delete(Skins.folder().resolve("Orange hoodie.png"));
+			Skins.reload();
+			check(mc.player.getSkinTextureLocation().equals(old.skin) && mc.player.getModelType().equals(old.arms), "deleting the file gives you your own skin back");
+			Skins.wear(null);
+		});
+		step(0, Skins::pick);
+		step(40, () -> {
+			var open = Arrays.stream(java.awt.Window.getWindows()).filter(w -> w instanceof java.awt.FileDialog && w.isShowing()).toList();
+			check(open.size() == 1, "Add PNG opens one file window while the game keeps running");
+			open.forEach(java.awt.Window::dispose);
+		});
+		step(20, () -> check(Skins.notice.isEmpty() && !field(Skins.class, "picking").getBoolean(null), "closing it without picking changes nothing"));
+	}
+
+	private static int chatLines(String text) throws ReflectiveOperationException {
+		int n = 0;
+		for (var f : net.minecraft.client.gui.chat.ChatGui.class.getDeclaredFields()) if (f.getType() == List.class) {
+			f.setAccessible(true);
+			var list = (List<?>) f.get(mc.gui.getChat());
+			if (!list.isEmpty() && list.getFirst() instanceof net.minecraft.client.gui.ChatMessage) n = Math.max(n, (int) list.stream().filter(m -> ((net.minecraft.client.gui.ChatMessage) m).getText().getString().contains(text)).count());
+		}
+		return n;
+	}
+
+	/** The mods added in 0.6. */
+	private static void extras() {
+		step(0, () -> {
+			for (Module m : Modules.ALL) m.reset();
+			undress();
+			look(0, 10);
+			for (int i = 0; i < 4; i++) announce("same line");
+			announce("another line");
+			announce("same line");
+			for (int i = 0; i < 150; i++) announce("old line " + i);
+		});
+		step(20, () -> {
+			check(chatLines("same line") == 2, "four repeats become one line, and a later one gets its own");
+			check(chatLines("same line\u00a77 (x4)") == 1 || chatLines("(x4)") == 1, "the count is right");
+			check(chatLines("old line") == 150, "chat keeps more than 100 lines");
+			for (int i = 0; i < 3; i++) announce("gg");
+		});
+		step(0, () -> {
+			for (String id : List.of("held", "saturation", "session", "stopwatch", "day", "biome")) one(id, true);
+			var me = mc.getServer().getPlayerManager().get(mc.player.getName());
+			var sword = new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_SWORD);
+			sword.addEnchantment(net.minecraft.enchantment.Enchantment.SHARPNESS, 5);
+			me.inventory.items[0] = sword;
+			me.inventory.items[1] = new net.minecraft.item.ItemStack(net.minecraft.block.Blocks.WOOL, 64);
+			me.inventory.items[5] = new net.minecraft.item.ItemStack(net.minecraft.block.Blocks.WOOL, 32);
+			mc.player.inventory.selectedSlot = 1;
+			Modules.HITBOXES.setEnabled(true);
+			Modules.HITBOX_COLOR.set("Aqua");
+			Modules.TNT_TIMER.setEnabled(true);
+			var world = mc.getServer().worlds[0];
+			double a = Math.toRadians(mc.player.yaw), x = mc.player.x - Math.sin(a) * 4, z = mc.player.z + Math.cos(a) * 4;
+			var pig = new net.minecraft.entity.living.mob.passive.animal.PigEntity(world);
+			pig.setPositionAndAngles(x, mc.player.y + 0.5, z, 0, 0);
+			world.addEntity(pig);
+			var tnt = new net.minecraft.entity.PrimedTntEntity(world, x + Math.cos(a) * 2, mc.player.y + 0.5, z + Math.sin(a) * 2, null);
+			tnt.fuseTimer = 400;
+			world.addEntity(tnt);
+		});
+		step(20, () -> check(Modules.HUD.stream().filter(h -> h.id.equals("held")).findFirst().orElseThrow() instanceof TextHud h && h.enabled(), "the new HUD lines are on"));
+		shot("x1-hud-hitbox-tnt");
+		step(0, () -> {
+			mc.player.inventory.selectedSlot = 0;
+			Modules.HITBOXES.reset();
+			mc.world.getEntities().stream().filter(e -> e instanceof net.minecraft.entity.PrimedTntEntity).forEach(e -> mc.getServer().worlds[0].getEntity(e.getNetworkId()).remove());
+		});
+		step(20, () -> {});
+		shot("x2-glint-normal");
+		step(0, () -> Modules.GLINT.setEnabled(true));
+		shot("x2-glint-pink");
+		step(0, () -> {
+			for (String id : List.of("held", "saturation", "session", "stopwatch", "day", "biome")) one(id, false);
+			look(2, 8);
+			Modules.OWN_NAME.setEnabled(true);
+		});
+		shot("x3-own-name");
+		step(0, () -> {
+			Modules.OWN_NAME.reset();
+			look(0, 2);
+			mc.options.viewDistance = 5;
+			mc.worldRenderer.reload();
+		});
+		step(60, () -> {});
+		shot("x4-fog");
+		step(0, () -> Modules.NO_FOG.setEnabled(true));
+		shot("x4-no-fog");
+		step(0, () -> {
+			check(org.lwjgl.opengl.GL11.glGetFloat(org.lwjgl.opengl.GL11.GL_FOG_END) == 200_000, "No Fog pushes the fog out of sight");
+			mc.options.viewDistance = 12;
+			Modules.NO_FOG.reset();
+			mc.worldRenderer.reload();
+			mc.player.setSprinting(true);
+			press(mc.options.forwardKey.getKeyCode(), true);
+		});
+		step(12, () -> check(fov() > 1.05, "sprinting widens the view: " + fov()));
+		step(0, () -> Modules.STEADY_FOV.setEnabled(true));
+		step(20, () -> {
+			check(Math.abs(fov() - 1) < 0.01, "Steady FOV holds it at 1: " + fov());
+			press(mc.options.forwardKey.getKeyCode(), false);
+			Modules.STEADY_FOV.reset();
+		});
+		step(0, () -> {
+			net.minecraft.client.gui.BossBar.name = "Test boss";
+			net.minecraft.client.gui.BossBar.health = 0.6f;
+			net.minecraft.client.gui.BossBar.timer = 400;
+		});
+		shot("x5-boss");
+		step(0, () -> Modules.BOSS_BAR.setEnabled(false));
+		shot("x5-no-boss");
+		step(0, () -> {
+			Modules.BOSS_BAR.reset();
+			Modules.BACKGROUND.setEnabled(true);
+			boolean front = org.lwjgl.opengl.Display.isActive();
+			check(front || mc.getMaxFramerate() == 30, "Background Saver limits a window that isn't in front (in front now: " + front + ")");
+			Modules.BACKGROUND.reset();
+			int kills = Combat.kills;
+			var loser = new net.minecraft.client.entity.living.player.RemoteClientPlayerEntity(mc.world, new com.mojang.authlib.GameProfile(new java.util.UUID(0, 3), "Loser"));
+			mc.crosshairTarget = new net.minecraft.world.HitResult(loser, mc.player.getEyePosition(1));
+			Combat.onAttack(loser);
+			announce("Loser was slain by " + mc.player.getName());
+			old = kills;
+		});
+		step(20, () -> check(Combat.kills == old + 1 && Combat.streak > 0, "Session Stats counts a kill"));
+	}
+
+	private static int old;
+
+	/** How much the game widens the view right now. */
+	private static float fov() throws ReflectiveOperationException {
+		// Found by its place, because names are different while the game runs.
+		var f = Arrays.stream(net.minecraft.client.render.GameRenderer.class.getDeclaredFields()).filter(x -> x.getType() == float.class && !java.lang.reflect.Modifier.isStatic(x.getModifiers()) && !x.getName().contains("whisker")).toList().get(8);
+		f.setAccessible(true);
+		return f.getFloat(mc.gameRenderer);
 	}
 
 	/** Asks the real player and the real lyrics site. Only counts are written down, never what is playing. */
@@ -438,6 +690,8 @@ public final class Smoke {
 			mc.options.perspective = 0;
 			mc.player.pitch = -12;
 			Modules.SHOT_TRAILS.setEnabled(true);
+			// The walk ends at a random spot, and a snowball that hits a tree at once has no trail.
+			for (int x = -7; x <= 7; x++) for (int y = 0; y < 8; y++) for (int z = -7; z <= 7; z++) mc.getServer().worlds[0].setBlockState(new net.minecraft.util.math.BlockPos(mc.player).add(x, y, z), net.minecraft.block.Blocks.AIR.defaultState());
 			mc.getServer().getPlayerManager().get(mc.player.getName()).inventory.addItem(new net.minecraft.item.ItemStack(net.minecraft.item.Items.SNOWBALL, 16));
 		});
 		step(30, () -> {

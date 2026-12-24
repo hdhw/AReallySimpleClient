@@ -6,6 +6,11 @@
 	"description": "A fast PvP client with cosmetics.",
 	"license": "MIT",
 	"environment": "client",
+	"entrypoints": {
+		"preLaunch": [
+			"lol.realcat.whisker.Desktop"
+		]
+	},
 	"mixins": [
 		"whisker.mixins.json"
 	],

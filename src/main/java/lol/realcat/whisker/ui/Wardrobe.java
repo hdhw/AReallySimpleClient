@@ -2,6 +2,8 @@ package lol.realcat.whisker.ui;
 
 import java.awt.Desktop;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +23,7 @@ import net.minecraft.entity.living.LivingEntity;
 import net.minecraft.entity.living.mob.MobEntity;
 import org.lwjgl.input.Mouse;
 
-/** The cosmetics page: things to wear on the left, you wearing them on the right. */
+/** The cosmetics page: things to wear on the left, you wearing them on the right. The skin page borrows its cards and stage. */
 final class Wardrobe {
 	private static Slot slot = Slot.CAPE;
 	private static final Map<String, MobEntity> PET_ICONS = new HashMap<>();
@@ -44,51 +46,73 @@ final class Wardrobe {
 	}
 
 	void draw() {
-		int x = menu.px + MenuScreen.PAD, w = menu.split - MenuScreen.GAP - menu.px - MenuScreen.PAD * 2 - 4, y = menu.top + MenuScreen.PAD;
+		int x = menu.px + MenuScreen.PAD, w = menu.split - menu.px - MenuScreen.PAD * 2, y = menu.top;
 		Slot[] slots = Slot.values();
-		double tab = (w + 4) / (double) slots.length;
-		Ui.round(x, y, w + 4, 36, 9, Ui.SIDE);
-		Ui.round(x + 2 + menu.ease("slot", slot.ordinal()) * tab, y + 2, tab - 4, 32, 8, Ui.ACCENT, Ui.ROSE);
+		double words = 0;
+		for (Slot s : slots) words += Type.BODY.width(label(s)) + 11;
+		double at = x, spare = Math.max(0, (w + 11 - words) / (slots.length - 1));
 		for (Slot s : slots) {
-			double left = x + s.ordinal() * tab;
-			float hover = menu.ease("slot" + s, menu.area(left, y, tab, 36, () -> {
+			double left = at;
+			at += menu.word("slot", label(s), left, y + 17, s == slot, () -> {
 				slot = s;
 				menu.toTop("items");
-			})), on = menu.ease("slotOn" + s, s == slot);
-			int ink = Ui.mix(Ui.mix(Ui.MUTED, Ui.TEXT, hover), Ui.ON_ACCENT, on);
-			Icon.draw(s.name(), left + tab / 2 - 7, y + 5, 14, ink);
-			Type.SMALL.center(label(s), left, tab, y + 27, ink);
+			}) + spare;
 			// A dot on every kind you're wearing something of.
-			if (Cosmetics.worn(s) != null) Ui.round(left + tab / 2 + 9, y + 6, 4, 4, 2, Ui.mix(Ui.ACCENT, Ui.ON_ACCENT, on));
+			if (Cosmetics.worn(s) != null) Ui.round(left + Type.BODY.width(label(s)) / 2 - 1.5, y + 25, 3, 3, 1.5, Ui.ACCENT);
 		}
 
-		int from = y + 44, columns = Math.max(1, w / 76), gap = 6, h = 78;
+		int from = y + 34, columns = 4, gap = 4, h = 58;
 		double card = (w - (columns - 1) * gap) / (double) columns;
 		List<Cosmetic> items = Cosmetics.in(slot);
 		int cells = items.size() + (slot == Slot.CAPE ? 1 : 0);
-		double y0 = menu.list("items", x, from, w, menu.bottom - from - 1, (cells + columns - 1) / columns * (h + gap) + 4);
+		double y0 = menu.list("items", x, from, w, menu.bottom - from - 4, (cells + columns - 1) / columns * (h + gap) + 4);
 		Cosmetic worn = Cosmetics.worn(slot), pointed = null;
 		for (int i = 0; i < cells; i++) {
 			double left = x + i % columns * (card + gap), top = y0 + i / columns * (h + gap);
 			if (i == items.size()) {
-				float hover = menu.ease("own", menu.area(left, top, card, h, Wardrobe::openCapeFolder));
-				Ui.outlined(left, top, card, h, 10, Ui.mix(Ui.PANEL, Ui.CARD, hover), Ui.LINE);
-				Icon.draw("plus", left + card / 2 - 9, top + 22, 18, Ui.mix(Ui.MUTED, Ui.ACCENT, hover));
-				Type.BODY.center("Your own", left, card, top + h - 11, Ui.mix(Ui.MUTED, Ui.TEXT, hover));
+				card("own", "Your own", left, top, card, h, false, () -> openFolder(Cosmetics.capeFolder()));
+				Icon.draw("plus", left + card / 2 - 7, top + 17, 14, Ui.MUTED);
 				continue;
 			}
 			Cosmetic c = items.get(i);
-			boolean over = menu.area(left, top, card, h, () -> Cosmetics.toggle(slot, c));
-			if (over) pointed = c;
-			if (top > menu.bottom || top + h < from) continue;
-			float hover = menu.ease("item" + c.id(), over), on = menu.ease("worn" + slot + c.id(), worn == c);
-			Ui.outlined(left, top, card, h, 10, Ui.mix(Ui.mix(Ui.CARD, Ui.CARD_HOVER, hover), Ui.tint(Ui.CARD, 0.2), on), Ui.mix(Ui.mix(Ui.CARD, Ui.LINE, hover), Ui.ACCENT, on));
-			icon(c, (int) (left + card / 2), (int) top + 33, 1.08f + hover * 0.12f, false);
-			(on > 0.5f ? Type.STRONG : Type.BODY).center(Type.STRONG.fit(c.name(), card - 8), left, card, top + h - 11, Ui.mix(Ui.TEXT, Ui.ACCENT, on));
+			if (card("item" + slot + c.id(), c.name(), left, top, card, h, worn == c, () -> Cosmetics.toggle(slot, c))) pointed = c;
+			if (top <= menu.bottom && top + h >= from) icon(c, (int) (left + card / 2), (int) top + 25, 0.8f + 0.08f * menu.ease("carditem" + slot + c.id(), pointed == c), false);
 		}
 		menu.endList("items", Ui.PANEL);
-		stage(pointed == null ? worn : pointed, worn);
-		if (thrown != null) Cosmetics.tryOn(slot, pointed == null ? worn : pointed, this::fly);
+		Cosmetic shown = pointed == null ? worn : pointed;
+		stage(shown == null ? "Nothing on" : shown.name(), slot != Slot.CAPE && slot != Slot.WINGS && slot != Slot.TAIL, draw -> Cosmetics.tryOn(slot, shown, draw));
+		if (Minecraft.getInstance().player == null && shown != null) icon(shown, menu.split + (menu.px + menu.pw - menu.split) / 2, (menu.top + menu.bottom - 60) / 2, 1.8f, true);
+
+		int rx = menu.split, rw = menu.px + menu.pw - MenuScreen.PAD - rx;
+		if (worn != null && worn.color() != -1) {
+			int now = Cosmetics.colorOf(worn), n = Cosmetics.DYES.length + 1;
+			double step = rw / (double) n;
+			for (int i = 0; i < n; i++) {
+				int rgb = i == 0 ? worn.color() : Cosmetics.DYES[i - 1];
+				double sx = rx + i * step + (step - 9) / 2, sy = menu.bottom - 44;
+				menu.swatch(sx, sy, 9, 0xFF000000 | rgb, Ui.PANEL, rgb == now, menu.area(sx - 1.5, sy - 4, step, 17, () -> Cosmetics.dye(worn, rgb)));
+			}
+		}
+		menu.button("Random", null, rx, menu.bottom - 28, (rw - 6) / 2.0, 18, true, Wardrobe::shuffle);
+		menu.button("Clear all", null, rx + (rw + 6) / 2.0, menu.bottom - 28, (rw - 6) / 2.0, 18, false, () -> {
+			for (Slot s : Slot.values()) Whisker.profiles.cosmetics.remove(s.name());
+			Whisker.save();
+		});
+	}
+
+	/** A place in the grid with a name under it. Says whether the mouse is on it. */
+	boolean card(String key, String name, double x, double y, double w, double h, boolean on, Runnable action) {
+		boolean over = menu.area(x, y, w, h, action);
+		float hover = menu.ease("card" + key, over), chosen = menu.ease("cardOn" + key, on);
+		if (chosen > 0) Ui.outlined(x, y, w, h, 8, Ui.clear(Ui.tint(Ui.CARD, 0.15), chosen), Ui.clear(Ui.ACCENT, chosen));
+		else if (hover > 0) Ui.round(x, y, w, h, 8, Ui.clear(Ui.CARD, hover));
+		Type.SMALL.center(Type.SMALL.fit(name, w - 6), x, w, y + h - 8, Ui.mix(Ui.mix(Ui.MUTED, Ui.TEXT, hover), Ui.ACCENT, chosen));
+		return over;
+	}
+
+	/** Puts something on you while you are being drawn. */
+	interface Dress {
+		void on(Runnable draw);
 	}
 
 	private void pickUp(int middle, int floor, int size, float turn) {
@@ -130,57 +154,42 @@ final class Wardrobe {
 		if (b.state == Ragdoll.State.FLYING) menu.area(b.x * size - size * 0.6, menu.height - (b.y + 0.9) * size, size * 1.2, size * 1.5, b::grab);
 	}
 
-	/** You, in everything you wear plus whatever the mouse is over. */
-	private void stage(Cosmetic shown, Cosmetic worn) {
+	/** You on the right, in what you wear plus whatever the mouse is over. */
+	void stage(String title, boolean forward, Dress dress) {
 		Minecraft mc = Minecraft.getInstance();
-		int x = menu.split + 1, w = menu.px + menu.pw - menu.split - 2, middle = x + w / 2, floor = menu.bottom - 92;
-		Ui.round(x, menu.top + 1, w, menu.bottom - menu.top - 2, MenuScreen.ROUND - 1, Ui.tint(Ui.CARD, 0.3), Ui.PANEL);
-		menu.area(x, menu.top, w, floor + 14 - menu.top, () -> spinFrom = menu.mx);
+		int x = menu.split - 6, w = menu.px + menu.pw - x - 1, middle = x + w / 2, floor = menu.bottom - 62;
+		menu.area(x, menu.top, w, floor + 12 - menu.top, () -> spinFrom = menu.mx);
 		if (!Mouse.isButtonDown(0)) spinFrom = -1;
 		if (spinFrom >= 0) {
 			spin += (menu.mx - spinFrom) * 1.5f;
 			spinFrom = menu.mx;
 		}
-		front = menu.ease("front", slot != Slot.CAPE && slot != Slot.WINGS && slot != Slot.TAIL);
-		Type.TITLE.center(Type.TITLE.fit(shown == null ? "Nothing here yet" : shown.name(), w - 24), x, w, menu.top + 18, Ui.TEXT);
-		if (mc.player != null) {
-			Type.SMALL.center("Grab yourself and throw, or drag beside you to spin", x, w, menu.top + 33, Ui.MUTED);
-			// Wide wings have to fit too.
-			int size = (int) Math.min(w * 0.5, (floor - menu.top - 48) / 2.25);
-			float turn = spin + front * 180;
-			// A round floor to stand on.
-			GlStateManager.pushMatrix();
-			GlStateManager.translated(middle, floor, 0);
-			GlStateManager.scaled(1, 0.28, 1);
-			Ui.round(-size * 0.75, -size * 0.75, size * 1.5, size * 1.5, size * 0.75, Ui.clear(Ui.ACCENT, 0.16), Ui.clear(Ui.ROSE, 0.05));
-			GlStateManager.popMatrix();
-			// Pops back up on the stage after a flight.
-			int now = Math.round(size * menu.ease("landed", 1));
-			if (thrown == null) menu.area(middle - size * 0.35, floor - size * 1.9, size * 0.7, size * 1.9, () -> pickUp(middle, floor, size, turn));
-			Cosmetics.tryOn(slot, shown, () -> {
-				if (thrown == null) entity(mc.player, middle, floor, now, turn);
-				if (Cosmetics.worn(Slot.PET) instanceof Cosmetic.Pet pet) pet(pet, middle + w * 3 / 10, floor + 8, size * 0.62f, turn + 20);
-			});
-		} else if (shown != null) {
-			icon(shown, middle, (menu.top + floor) / 2, 2.4f, true);
+		front = menu.ease("front", forward);
+		Type.STRONG.center(Type.STRONG.fit(title, w - 16), x, w, menu.top + 17, Ui.TEXT);
+		if (mc.player == null) {
 			Type.SMALL.center("Join a world to see it on you", x, w, floor + 4, Ui.MUTED);
-		} else Type.BODY.center("Pick something on the left", x, w, (menu.top + floor) / 2.0, Ui.MUTED);
-
-		if (worn != null && worn.color() != -1) {
-			int now = Cosmetics.colorOf(worn), n = Cosmetics.DYES.length + 1;
-			double step = Math.min(21, (w - 24) / (double) n), left = middle - step * n / 2 + (step - 14) / 2;
-			for (int i = 0; i < n; i++) {
-				int rgb = i == 0 ? worn.color() : Cosmetics.DYES[i - 1];
-				double sx = left + i * step, sy = menu.bottom - 62;
-				menu.swatch(sx, sy, 14, 0xFF000000 | rgb, Ui.CARD, rgb == now, menu.area(sx - 2, sy - 2, step, 18, () -> Cosmetics.dye(worn, rgb)));
-			}
+			return;
 		}
-		double half = (w - 26) / 2.0;
-		menu.button("Surprise me", "shuffle", x + 10, menu.bottom - 33, half, 23, true, Wardrobe::shuffle);
-		menu.button("Take all off", null, x + 16 + half, menu.bottom - 33, half, 23, false, () -> {
-			for (Slot s : Slot.values()) Whisker.profiles.cosmetics.remove(s.name());
-			Whisker.save();
+		// Wide wings have to fit too.
+		int size = (int) Math.min(w * 0.4, (floor - menu.top - 26) / 2.25);
+		float turn = spin + front * 180;
+		// A round floor to stand on.
+		GlStateManager.pushMatrix();
+		GlStateManager.translated(middle, floor, 0);
+		GlStateManager.scaled(1, 0.28, 1);
+		Ui.round(-size * 0.75, -size * 0.75, size * 1.5, size * 1.5, size * 0.75, Ui.clear(Ui.ACCENT, 0.16), Ui.clear(Ui.ROSE, 0.05));
+		GlStateManager.popMatrix();
+		// Pops back up on the stage after a flight.
+		int now = Math.round(size * menu.ease("landed", 1));
+		if (thrown == null) {
+			menu.area(middle - size * 0.35, floor - size * 1.9, size * 0.7, size * 1.9, () -> pickUp(middle, floor, size, turn));
+			if (Ui.inside(menu.mx, menu.my, x, menu.top + 26, w, floor - menu.top - 26)) Type.SMALL.center("Throw yourself or drag to spin", x, w, floor + 12, Ui.MUTED);
+		}
+		dress.on(() -> {
+			if (thrown == null) entity(mc.player, middle, floor, now, turn);
+			if (Cosmetics.worn(Slot.PET) instanceof Cosmetic.Pet pet) pet(pet, middle + w * 3 / 10, floor + 6, size * 0.62f, turn + 20);
 		});
+		if (thrown != null) dress.on(this::fly);
 	}
 
 	private static void shuffle() {
@@ -269,11 +278,12 @@ final class Wardrobe {
 		GlStateManager.activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
 	}
 
-	private static void openCapeFolder() {
+	static void openFolder(Path folder) {
 		try {
-			Desktop.getDesktop().open(Cosmetics.capeFolder().toFile());
+			Files.createDirectories(folder);
+			Desktop.getDesktop().open(folder.toFile());
 		} catch (IOException | RuntimeException e) {
-			Whisker.LOGGER.error("Couldn't open {}", Cosmetics.capeFolder(), e);
+			Whisker.LOGGER.error("Couldn't open {}", folder, e);
 		}
 	}
 }

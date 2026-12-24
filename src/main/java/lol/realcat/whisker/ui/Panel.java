@@ -259,6 +259,14 @@ abstract class Panel extends Screen {
 		return w;
 	}
 
+	/** A choice that is only a word. Returns how far the next one is. */
+	protected double word(Object key, String label, double x, double middle, boolean on, Runnable action) {
+		double w = Type.BODY.width(label);
+		float hover = ease("word" + key + label, area(x - 5, middle - 9, w + 10, 18, action)), t = ease("wordOn" + key + label, on);
+		Type.BODY.draw(label, x, middle, Ui.mix(Ui.mix(Ui.MUTED, Ui.TEXT, hover), Ui.ACCENT, t));
+		return w + 11;
+	}
+
 	protected void swatch(double x, double y, double size, int color, int behind, boolean picked, boolean hover) {
 		if (picked || hover) {
 			Ui.round(x - 2.5, y - 2.5, size + 5, size + 5, size, picked ? Ui.TEXT : Ui.MUTED);

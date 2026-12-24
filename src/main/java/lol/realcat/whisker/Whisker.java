@@ -3,6 +3,7 @@ package lol.realcat.whisker;
 import java.io.IOException;
 import lol.realcat.whisker.cosmetics.Cosmetics;
 import lol.realcat.whisker.cosmetics.PetFollower;
+import lol.realcat.whisker.cosmetics.Skins;
 import lol.realcat.whisker.fx.ScreenFx;
 import lol.realcat.whisker.fx.WorldFx;
 import lol.realcat.whisker.ui.EmoteWheel;
@@ -29,6 +30,7 @@ public final class Whisker {
 	public static void start(Minecraft mc) {
 		Display.setTitle("Whisker Client");
 		Cosmetics.load();
+		Skins.reload();
 		profiles = new Profiles(mc.gameDir.toPath().resolve("config/whisker/profiles"), Modules.ALL);
 		try {
 			profiles.start();

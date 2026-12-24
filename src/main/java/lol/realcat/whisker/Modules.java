@@ -21,6 +21,7 @@ public final class Modules {
 
 	static final ClickCounter LEFT = new ClickCounter(), RIGHT = new ClickCounter();
 	private static final long STARTED = System.currentTimeMillis();
+	private static long watchSeen, watchStarted;
 	private static final String[] FACING = {"South", "South West", "West", "North West", "North", "North East", "East", "South East"};
 	private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -54,6 +55,27 @@ public final class Modules {
 			return List.of((r.totalMemory() - r.freeMemory()) * 100 / r.maxMemory() + "% memory");
 		});
 		hud("healing", "Healing Counter", "Counts your health potions, golden apples and soups", false, 0.99, 0.5, List.of("12 potions", "3 gapples"), Modules::healing);
+		hud("held", "Held Item", "Counts what you hold, across your whole inventory", false, 0.78, 0.98, "128 Wool", mc -> {
+			ItemStack held = mc.player.inventory.getSelectedItem();
+			if (held == null) return List.of();
+			int total = 0;
+			for (ItemStack s : mc.player.inventory.items) if (s != null && s.matchesItem(held)) total += s.size;
+			return List.of(total + " " + held.getHoverName());
+		});
+		hud("saturation", "Saturation", "Shows how long your food lasts before the bar drops", false, 0.99, 0.75, "12.8 saturation", mc ->
+				List.of(String.format(Locale.ROOT, "%.1f saturation", mc.player.getHungerManager().getSaturationLevel())));
+		hud("session", "Session Stats", "Counts your kills, streak and deaths since you started the game", false, 0.99, 0.62, List.of("7 kills", "4 streak", "2 deaths"), mc ->
+				List.of(Combat.kills + " kills", Combat.streak + " streak", Combat.deaths + " deaths"));
+		hud("stopwatch", "Stopwatch", "Counts up from when you turn it on. Give it a key to start and stop it", false, 0.5, 0.07, "1:24.5", mc -> {
+			long now = System.currentTimeMillis();
+			// It isn't asked for a time while it is off, so a gap means it was just turned on.
+			if (now - watchSeen > 1000) watchStarted = now;
+			watchSeen = now;
+			long t = now - watchStarted;
+			return List.of(String.format("%d:%02d.%d", t / 60000, t / 1000 % 60, t / 100 % 10));
+		});
+		hud("day", "Day Counter", "Shows how many days old the world is", false, 0.99, 0.25, "Day 12", mc -> List.of("Day " + mc.world.getTimeOfDay() / 24000));
+		hud("biome", "Biome", "Shows the biome you're in", false, 0.01, 0.36, "Taiga", mc -> List.of(mc.world.getBiome(new net.minecraft.util.math.BlockPos(mc.player)).name));
 	}
 
 	public static final KeystrokesHud KEYSTROKES = hud(new KeystrokesHud());
@@ -95,6 +117,10 @@ public final class Modules {
 	public static final Module LOW_FIRE = module("low_fire", "Low Fire", "Moves the fire on your screen down so you can see", Category.PVP, true);
 	public static final Setting.Num FIRE_DROP = LOW_FIRE.add(new Setting.Num("Lower by %", 50, 10, 100, 10));
 
+	public static final Module HITBOXES = module("hitboxes", "Hitboxes", "Shows the boxes you can hit, like F3+B but in your color. Walls still hide them", Category.PVP, false);
+	public static final Setting.Choice HITBOX_COLOR = HITBOXES.add(new Setting.Choice("Color", Colors.NAMES));
+	public static final Module STEADY_FOV = module("steady_fov", "Steady FOV", "Your view stops zooming when you sprint, get speed or draw a bow", Category.PVP, false);
+
 	public static final Module KILL_SAY = module("kill_say", "Kill Say", "Says something in chat when you kill a player. Some servers mute for it", Category.CHAT, false);
 	public static final Setting.Text KILL_LINES = KILL_SAY.add(new Setting.Text("Messages, split with |", "gg {victim} | good fight {victim} | {victim} got scratched :3 | sent {victim} to the litter box"));
 	public static final Setting.Bool KILL_RANDOM = KILL_SAY.add(new Setting.Bool("Random order", true));
@@ -106,6 +132,8 @@ public final class Modules {
 	public static final Setting.Text GG_LINE = AUTO_GG.add(new Setting.Text("Also when chat says", ""));
 	public static final Module NAME_PING = module("name_ping", "Name Ping", "Plays a sound when someone says your name", Category.CHAT, false);
 	public static final Module CHAT_TIME = module("chat_time", "Chat Time", "Puts the time in front of every message", Category.CHAT, false);
+	public static final Module STACK_CHAT = module("stack_chat", "Stack Repeats", "Shows a message that repeats once, with a count behind it", Category.CHAT, true);
+	public static final Module LONG_CHAT = module("long_chat", "Long History", "Keeps 2000 chat lines to scroll back through, up from 100", Category.CHAT, true);
 	public static final Module TAB_PING = module("tab_ping", "Ping Numbers", "Shows ping as a number in the player list", Category.CHAT, true);
 
 	public static final Module LYRICS = module("lyrics", "Lyrics in the Air", "Floats Spotify's lyrics in front of you. Looks them up on lrclib.net by title, artist, album and length", Category.FUN, false);
@@ -145,6 +173,11 @@ public final class Modules {
 	public static final Module SCOREBOARD = module("scoreboard", "Scoreboard", "Shows the sidebar", Category.VISUAL, true);
 	public static final Setting.Bool SCORE_NUMBERS = SCOREBOARD.add(new Setting.Bool("Red numbers", false));
 
+	public static final Module BOSS_BAR = module("boss_bar", "Boss Bar", "Shows the bar at the top of the screen", Category.VISUAL, true);
+	public static final Module OWN_NAME = module("own_name", "Own Name Tag", "Shows your name above you in third person", Category.VISUAL, false);
+	public static final Module TNT_TIMER = module("tnt_timer", "TNT Timer", "Shows the seconds left above lit TNT. Off by a bit where a server changes the fuse", Category.VISUAL, false);
+	public static final Module GLINT = module("glint", "Enchant Color", "Recolors the shine on enchanted items", Category.VISUAL, false);
+	public static final Setting.Choice GLINT_COLOR = GLINT.add(new Setting.Choice("Color", "Pink", Colors.NAMES));
 	public static final Module BLOCK_OUTLINE = module("block_outline", "Block Outline", "Changes the outline of the block you look at", Category.VISUAL, false);
 	public static final Setting.Choice OUTLINE_COLOR = BLOCK_OUTLINE.add(new Setting.Choice("Color", Colors.NAMES));
 	public static final Setting.Num OUTLINE_WIDTH = BLOCK_OUTLINE.add(new Setting.Num("Thickness", 3, 1, 8, 1));
@@ -166,6 +199,9 @@ public final class Modules {
 	public static final Module BOOST = add(new Boost());
 	public static final Module ENTITY_DISTANCE = module("entity_distance", "Entity Distance", "Skips drawing far mobs, items and armor stands. Players always show", Category.PERFORMANCE, true);
 	public static final Setting.Num ENTITY_BLOCKS = ENTITY_DISTANCE.add(new Setting.Num("Blocks", 48, 8, 128, 8));
+
+	public static final Module NO_FOG = module("no_fog", "No Fog", "Clears the haze in the distance. Water, lava and blindness stay as they are", Category.PERFORMANCE, false);
+	public static final Module BACKGROUND = module("background", "Background Saver", "Drops to 30 FPS while you're in another window, so your computer can rest", Category.PERFORMANCE, false);
 
 	private Modules() {}
 

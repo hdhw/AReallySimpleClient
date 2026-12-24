@@ -1,6 +1,7 @@
 package lol.realcat.whisker.ui;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import lol.realcat.whisker.Colors;
@@ -10,26 +11,30 @@ import lol.realcat.whisker.Module.Category;
 import lol.realcat.whisker.Modules;
 import lol.realcat.whisker.Setting;
 import lol.realcat.whisker.Whisker;
+import lol.realcat.whisker.cosmetics.Skins;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.render.platform.GlStateManager;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
-/** The menu: two floating panels under a row of pages. What you pick on the left is shown and set up on the right. */
+/** The menu: one small window. A mod's settings open in place of the list. */
 public final class MenuScreen extends Panel {
-	static final int GAP = 8, PAD = 10, BAR = 38, ROUND = 14;
-	private static final List<String> PAGES = List.of("Mods", "Wardrobe", "Profiles");
+	static final int PAD = 12, BAR = 30, ROUND = 12, ROW = 22;
+	private static final List<String> PAGES = List.of("Mods", "Wardrobe", "Skin", "Profiles");
 	private static String page = "Mods";
 	/** The category shown, or null for all of them. */
 	private static Category filter;
-	private static Module picked = Modules.ALL.getFirst();
+	/** The mod whose settings are open, or null for the list. */
+	private static Module picked;
 
 	private final Wardrobe wardrobe = new Wardrobe(this);
+	private final SkinPage skins = new SkinPage(this, wardrobe);
 	private boolean bindingKey, opened;
 	private Runnable slider;
 	private String notice = "";
-	/** The whole menu, the top of both panels, and where the right one starts. */
+	private int ticks;
+	/** The window, where its content starts, and where the right column starts on pages that have one. */
 	int px, pw, top, bottom, split;
 
 	public MenuScreen(Screen parent) {
@@ -40,7 +45,7 @@ public final class MenuScreen extends Panel {
 		page = "Wardrobe";
 	}
 
-	/** Opens on one feature's settings. */
+	/** Opens on one mod's settings. */
 	static void show(Module m) {
 		page = "Mods";
 		picked = m;
@@ -54,12 +59,12 @@ public final class MenuScreen extends Panel {
 	@Override
 	public void init() {
 		Keyboard.enableRepeatEvents(true);
-		pw = Math.min(width - 24, 690);
+		pw = Math.min(width - 16, 400);
 		px = (width - pw) / 2;
-		int ph = Math.min(height - 16, 390);
-		top = (height - ph) / 2 + BAR;
+		int ph = Math.min(height - 40, 264);
+		top = (height - ph) / 2 + BAR + 8;
 		bottom = top + ph - BAR;
-		split = px + pw - Math.max(212, pw * 36 / 100);
+		split = px + pw - 136;
 		if (!opened) jump("open", 0);
 		opened = true;
 	}
@@ -67,6 +72,7 @@ public final class MenuScreen extends Panel {
 	@Override
 	public void removed() {
 		Keyboard.enableRepeatEvents(false);
+		picked = null;
 		Whisker.save();
 	}
 
@@ -75,50 +81,39 @@ public final class MenuScreen extends Panel {
 		float open = ease("open", 1);
 		if (minecraft.world == null) TitleScene.draw(width, height);
 		Ui.alpha = open;
-		Ui.rect(0, 0, width, height, 0xA6080510);
+		Ui.rect(0, 0, width, height, 0x80080510);
 		if (slider != null && !Mouse.isButtonDown(0)) slider = null;
 		if (slider != null) slider.run();
-		bar((1 - open) * -12);
-		// The two halves slide together as the menu opens.
-		float apart = (1 - open) * 16;
-		half(px - apart, split - GAP - px);
-		half(split + apart, px + pw - split);
-		cat(px + 14 - apart, top - 29);
+		int y = top - BAR;
+		cat(px + 12, y - 28 + (1 - open) * 10);
+		Ui.shadow(px, y + 4, pw, bottom - y, 16, 0x90000000);
+		Ui.outlined(px, y, pw, bottom - y, ROUND, Ui.PANEL, Ui.LINE);
+		header(y);
 		Ui.alpha = open * ease("page", 1);
 		switch (page) {
 			case "Mods" -> mods();
 			case "Wardrobe" -> wardrobe.draw();
+			case "Skin" -> skins.draw();
 			default -> profiles();
 		}
 	}
 
-	private void half(double x, double w) {
-		Ui.shadow(x, top + 5, w, bottom - top, 18, 0x90000000);
-		Ui.outlined(x, top, w, bottom - top, ROUND, Ui.PANEL, Ui.LINE);
-	}
-
-	private void bar(float lift) {
-		double y = top - BAR + 2 + lift;
-		Type.TITLE.draw("Whisker", px + 58, y + 14, Ui.TEXT);
-		int tab = 88, w = PAGES.size() * tab + 6;
-		double x = (width - w) / 2.0, at = ease("dock", PAGES.indexOf(page));
-		Ui.outlined(x, y, w, 28, 14, Ui.PANEL, Ui.LINE);
-		Ui.round(x + 3 + at * tab, y + 3, tab, 22, 11, Ui.ACCENT, Ui.ROSE);
-		for (int i = 0; i < PAGES.size(); i++) {
-			String name = PAGES.get(i);
-			double left = x + 3 + i * tab;
-			float on = (float) Math.max(0, 1 - Math.abs(at - i)), hover = ease("dock" + name, area(left, y, tab, 28, () -> go(name)));
-			int ink = Ui.mix(Ui.mix(Ui.MUTED, Ui.TEXT, hover), Ui.ON_ACCENT, on);
-			double start = left + (tab - 16 - Type.STRONG.width(name)) / 2;
-			Icon.draw(name, start, y + 8.5, 11, ink);
-			Type.STRONG.draw(name, start + 16, y + 14, ink);
+	private void header(int y) {
+		double at = px + PAD, middle = y + BAR / 2.0;
+		for (String name : PAGES) {
+			double w = Type.STRONG.width(name);
+			float hover = ease("tab" + name, area(at - 6, y, w + 12, BAR, () -> go(name))), on = ease("tabOn" + name, name.equals(page));
+			Type.STRONG.draw(name, at, middle, Ui.mix(Ui.MUTED, Ui.TEXT, Math.max(on, hover)));
+			Ui.round(at, y + BAR - 2, w, 2, 1, Ui.clear(Ui.ACCENT, on), Ui.clear(Ui.ROSE, on));
+			at += w + 16;
 		}
-		iconButton("close", px + pw - 24, y + 2, 24, () -> minecraft.openScreen(parent));
-		iconButton("move", px + pw - 54, y + 2, 24, () -> minecraft.openScreen(new HudEditorScreen(this)));
-		if (Ui.inside(mx, my, px + pw - 54, y + 2, 24, 24)) Type.SMALL.right("Move HUD", px + pw - 60, y + 14, Ui.TEXT);
+		Ui.round(px + 1, y + BAR, pw - 2, 1 / Ui.unit(), 0, Ui.LINE);
+		iconButton("close", px + pw - 26, middle - 8, 16, () -> minecraft.openScreen(parent));
+		iconButton("move", px + pw - 46, middle - 8, 16, () -> minecraft.openScreen(new HudEditorScreen(this)));
+		if (Ui.inside(mx, my, px + pw - 46, middle - 8, 16, 16)) Type.SMALL.right("Move HUD", px + pw - 51, middle, Ui.TEXT);
 	}
 
-	/** Sits on the left panel, blinks and flicks its tail. */
+	/** Sits on the window, blinks and flicks its tail. */
 	private void cat(double x, double y) {
 		long now = System.currentTimeMillis();
 		int fur = Ui.tint(Ui.LINE, 0.12);
@@ -134,8 +129,9 @@ public final class MenuScreen extends Panel {
 	}
 
 	private void go(String name) {
-		if (!name.equals(page)) jump("page", 0);
+		if (!name.equals(page) || picked != null) jump("page", 0);
 		page = name;
+		picked = null;
 		notice = "";
 		bindingKey = false;
 		stopTyping();
@@ -146,26 +142,59 @@ public final class MenuScreen extends Panel {
 	}
 
 	private void mods() {
-		int x = px + PAD, w = split - GAP - px - PAD * 2 - 4;
+		if (picked != null) {
+			settings(picked);
+			return;
+		}
+		int x = px + PAD, w = pw - PAD * 2;
 		TextFieldWidget search = field("search", 32);
 		String query = search.getText().toLowerCase(Locale.ROOT).strip();
-		input(search, "search", "Search " + Modules.ALL.size() + " mods", x, top + PAD, w + 4, 22);
+		input(search, "search", "Search " + Modules.ALL.size() + " mods", x, top + 8, 112, 18);
+		double at = x + 124;
+		at += word("filter", "All", at, top + 17, filter == null, () -> filter(null));
+		for (Category c : Category.values()) at += word("filter", label(c), at, top + 17, filter == c, () -> filter(c));
 
-		double at = x;
-		at += chip("filter", "All", at, top + 40, 18, filter == null, () -> filter(null)) + 4;
-		for (Category c : Category.values()) at += chip("filter", label(c), at, top + 40, 18, filter == c, () -> filter(c)) + 4;
-
-		List<Module> shown = Modules.ALL.stream().filter(m -> (query.isEmpty() ? filter == null || m.category == filter : (m.name + " " + m.description).toLowerCase(Locale.ROOT).contains(query))).toList();
-		int columns = Math.max(1, w / 140), gap = 6, h = 32, listTop = top + 66;
-		double tile = (w - (columns - 1) * gap) / (double) columns, content = (shown.size() + columns - 1) / columns * (h + gap) + 4;
-		if (shown.isEmpty()) Type.BODY.center("No mod is called \"" + Type.BODY.fit(query, 120) + "\". Try another word.", x, w, listTop + 40, Ui.MUTED);
-		double y0 = list("mods", x, listTop, w, bottom - listTop - 1, content);
-		for (int i = 0; i < shown.size(); i++) {
-			double y = y0 + i / columns * (h + gap);
-			if (y < bottom && y + h > listTop) tile(shown.get(i), x + i % columns * (tile + gap), y, tile, h);
+		List<Category> groups = query.isEmpty() ? filter == null ? List.of(Category.values()) : List.of(filter) : new ArrayList<>();
+		if (!query.isEmpty()) groups.add(null);
+		// Headings only help when there is more than one kind on the page.
+		int gap = 16, h = 20, head = groups.size() > 1 ? 18 : 0, from = top + 32, foot = 20;
+		double column = (w - gap) / 2.0, content = 4;
+		List<List<Module>> shown = new ArrayList<>();
+		for (Category c : groups) {
+			List<Module> in = Modules.ALL.stream().filter(m -> c == null ? (m.name + " " + m.description).toLowerCase(Locale.ROOT).contains(query) : m.category == c).toList();
+			shown.add(in);
+			content += head + (in.size() + 1) / 2 * h;
+		}
+		if (shown.getFirst().isEmpty()) Type.BODY.center("No mod is called \"" + Type.BODY.fit(query, 120) + "\". Try another word.", x, w, from + 40, Ui.MUTED);
+		Module pointed = null;
+		double y = list("mods", x - 4, from, w + 6, bottom - from - foot, content);
+		for (int g = 0; g < groups.size(); g++) {
+			if (head > 0 && y < bottom && y + head > from) Type.SMALL.draw(label(groups.get(g)), x, y + 11, Ui.MUTED);
+			y += head;
+			for (int i = 0; i < shown.get(g).size(); i++) {
+				Module m = shown.get(g).get(i);
+				double left = x + i % 2 * (column + gap), rowTop = y + i / 2 * h;
+				if (rowTop < bottom && rowTop + h > from && row(m, left, rowTop, column, h)) pointed = m;
+			}
+			y += (shown.get(g).size() + 1) / 2 * h;
 		}
 		endList("mods", Ui.PANEL);
-		inspector(picked);
+		long on = Modules.ALL.stream().filter(Module::enabled).count();
+		Type.SMALL.draw(Type.SMALL.fit(pointed == null ? on + " on. Click a name for its settings." : pointed.description, w), x, bottom - foot / 2.0, Ui.MUTED);
+	}
+
+	/** A name and a switch. Says whether the mouse is on it. */
+	private boolean row(Module m, double x, double y, double w, double h) {
+		boolean over = area(x - 4, y, w + 8, h, () -> open(m));
+		float hover = ease("row" + m.id, over), on = ease("on" + m.id, m.enabled());
+		if (hover > 0) Ui.round(x - 4, y, w + 8, h, 6, Ui.clear(Ui.CARD, hover));
+		String key = m.key == Module.NO_KEY ? "" : Whisker.keyName(m.key);
+		double keyWidth = key.isEmpty() ? 0 : Type.SMALL.width(key) + 6;
+		Type.BODY.draw(Type.BODY.fit(m.name, w - 30 - keyWidth), x, y + h / 2, Ui.mix(Ui.MUTED, Ui.TEXT, Math.max(on, hover)));
+		if (!key.isEmpty()) Type.SMALL.right(key, x + w - 27, y + h / 2, Ui.MUTED);
+		area(x + w - 25, y, 29, h, () -> m.setEnabled(!m.enabled()));
+		toggle("switch" + m.id, x + w - 21, y + h / 2 - 6, m.enabled());
+		return over;
 	}
 
 	private void filter(Category c) {
@@ -174,142 +203,144 @@ public final class MenuScreen extends Panel {
 		toTop("mods");
 	}
 
-	private void tile(Module m, double x, double y, double w, double h) {
-		float hover = ease("tile" + m.id, area(x, y, w, h, () -> pick(m))), on = ease("on" + m.id, m.enabled()), chosen = ease("picked" + m.id, m == picked);
-		Ui.outlined(x, y, w, h, 9, Ui.mix(Ui.CARD, Ui.CARD_HOVER, Math.max(hover, chosen)), Ui.mix(Ui.mix(Ui.CARD, Ui.LINE, hover), Ui.ACCENT, chosen));
-		Ui.round(x + 5, y + 5, h - 10, h - 10, 6, Ui.mix(Ui.SIDE, Ui.ACCENT, on), Ui.mix(Ui.SIDE, Ui.ROSE, on));
-		Icon.draw(m.id, x + 10, y + 10, h - 20, Ui.mix(Ui.MUTED, Ui.ON_ACCENT, on));
-		double room = w - h - 32;
-		String key = m.key == Module.NO_KEY ? "" : Whisker.keyName(m.key);
-		Type.BODY.draw(Type.BODY.fit(m.name, room), x + h + 2, y + h / 2 - (key.isEmpty() ? 0 : 5), Ui.mix(Ui.MUTED, Ui.TEXT, Math.max(on, hover)));
-		if (!key.isEmpty()) Type.SMALL.draw(Type.SMALL.fit(key, room), x + h + 2, y + h / 2 + 6, Ui.MUTED);
-		area(x + w - 32, y, 32, h, () -> m.setEnabled(!m.enabled()));
-		toggle("switch" + m.id, x + w - 28, y + h / 2 - 6, m.enabled());
-	}
-
-	private void pick(Module m) {
-		if (m != picked) {
-			jump("inspect", 0);
-			toTop("settings");
-		}
+	private void open(Module m) {
 		picked = m;
 		bindingKey = false;
+		stopTyping();
+		toTop("settings");
+		jump("page", 0);
 	}
 
-	/** The right half: what the feature looks like, and everything you can change about it. */
-	private void inspector(Module m) {
-		int x = split + PAD, w = px + pw - split - PAD * 2;
-		float before = Ui.alpha, on = ease("on" + m.id, m.enabled());
-		Ui.alpha = before * ease("inspect", 1);
-		Ui.round(x, top + PAD, w, 84, 9, Ui.mix(Ui.SIDE, Ui.tint(Ui.CARD, 0.28), on), Ui.mix(Ui.SIDE, Ui.tint(Ui.SIDE, 0.12), on));
-		sample(m, x, top + PAD, w, 84, on);
-		int y = top + PAD + 84;
-		Type.TITLE.draw(Type.TITLE.fit(m.name, w - 34), x, y + 17, Ui.TEXT);
-		area(x, y + 5, w, 24, () -> m.setEnabled(!m.enabled()));
-		toggle("switch" + m.id, x + w - 21, y + 11, m.enabled());
-		double line = y + 35;
-		for (String text : Type.SMALL.wrap(m.description, w, 2)) {
-			Type.SMALL.draw(text, x, line, Ui.MUTED);
-			line += 10;
-		}
+	private void back() {
+		picked = null;
+		bindingKey = false;
+		stopTyping();
+		jump("page", 0);
+	}
 
-		int from = (int) line + 1, visible = bottom - from - 2;
-		double content = 28 + 30;
+	/** One mod: what it looks like if it can be drawn here, and everything you can change about it. */
+	private void settings(Module m) {
+		int x = px + PAD, w = pw - PAD * 2;
+		iconButton("back", x, top + 9, 16, this::back);
+		Type.TITLE.draw(Type.TITLE.fit(m.name, w - 60), x + 24, top + 17, Ui.TEXT);
+		area(x + w - 25, top + 6, 29, 22, () -> m.setEnabled(!m.enabled()));
+		toggle("switch" + m.id, x + w - 21, top + 11, m.enabled());
+		double y = top + 36;
+		for (String text : Type.SMALL.wrap(m.description, w, 2)) {
+			Type.SMALL.draw(text, x, y, Ui.MUTED);
+			y += 10;
+		}
+		String chat = chatSample(m);
+		if (m instanceof HudModule || chat != null || m == Modules.CROSSHAIR) {
+			Ui.round(x, y, w, 58, 8, Ui.SIDE);
+			sample(m, chat, x, y, w, 58);
+			y += 62;
+		}
+		int from = (int) y;
+		double content = ROW * 2 + 8;
 		for (Setting<?> s : m.settings) content += height(s, w);
-		double at = list("settings", x, from, w, visible, content);
-		row(x, at, w, m.holdKey ? "Hold key" : "Toggle key");
-		button(bindingKey ? "Press a key" : Whisker.keyName(m.key), null, x + w - 82, at + 5, 82, 18, bindingKey, () -> bindingKey = !bindingKey);
-		at += 28;
+		double at = list("settings", x, from, w, bottom - from - 2, content);
+		line(x, at, m.holdKey ? "Hold key" : "Toggle key");
+		button(bindingKey ? "Press a key" : Whisker.keyName(m.key), null, x + w - 80, at + 3, 80, 16, bindingKey, () -> bindingKey = !bindingKey);
+		at += ROW;
 		for (Setting<?> s : m.settings) {
 			setting(m, s, x, at, w);
 			at += height(s, w);
 		}
-		button("Reset to default", null, x, at + 6, w, 20, false, () -> {
+		line(x, at, "Defaults");
+		button("Reset", null, x + w - 80, at + 3, 80, 16, false, () -> {
 			boolean was = m.enabled();
 			m.reset();
 			m.setEnabled(was);
 			stopTyping();
 		});
 		endList("settings", Ui.PANEL);
-		Ui.alpha = before;
 	}
 
 	/** A label over a hairline, so settings read as one list. */
-	private void row(double x, double y, double w, String label) {
-		Ui.round(x, y, w, 1 / Ui.unit(), 0, Ui.LINE);
-		Type.BODY.draw(Type.BODY.fit(label, w - 40), x, y + 14, Ui.TEXT);
+	private void line(double x, double y, String label) {
+		Ui.round(x, y, px + pw - PAD - x, 1 / Ui.unit(), 0, Ui.LINE);
+		Type.BODY.draw(label, x, y + ROW / 2.0, Ui.TEXT);
 	}
 
+	/** Settings put their label on the left half and their control on the right. */
 	private double height(Setting<?> s, double w) {
-		return switch (s) {
-			case Setting.Bool b -> 28;
-			case Setting.Num n -> 38;
-			case Setting.Text t -> 52;
-			case Setting.Choice c -> Colors.isColor(c) ? 28 : 28 + 22 * chips(c, 0, 0, w, false);
-		};
+		return s instanceof Setting.Choice c && !Colors.isColor(c) ? 4 + 18 * chips(c, 0, 0, w * 0.62, false) : ROW;
 	}
 
 	private void setting(Module m, Setting<?> s, double x, double y, double w) {
 		String key = m.id + s.name;
-		row(x, y, w, s.name);
+		line(x, y, s.name);
+		double half = w * 0.5, left = x + w - half;
 		switch (s) {
 			case Setting.Bool b -> {
-				area(x, y, w, 28, () -> b.set(!b.get()));
-				toggle("set" + key, x + w - 21, y + 8, b.get());
+				area(x, y, w, ROW, () -> b.set(!b.get()));
+				toggle("set" + key, x + w - 21, y + 5, b.get());
 			}
 			case Setting.Choice c -> {
 				if (!Colors.isColor(c)) {
-					chips(c, x, y + 26, w, true);
+					chips(c, x + w, y + 3, w * 0.62, true);
 					return;
 				}
-				double left = x + w - c.options.size() * 16 + 1;
+				double sx = x + w - c.options.size() * 16 + 1;
 				for (String option : c.options) {
-					boolean hover = area(left - 1, y + 6, 15, 16, () -> c.set(option));
-					swatch(left, y + 7.5, 12, Colors.of(option), Ui.PANEL, option.equals(c.get()), hover);
-					left += 16;
+					boolean hover = area(sx - 1, y + 3, 15, 16, () -> c.set(option));
+					swatch(sx, y + 5.5, 11, Colors.of(option), Ui.PANEL, option.equals(c.get()), hover);
+					sx += 16;
 				}
 			}
 			case Setting.Num n -> {
-				double share = (n.get() - n.min) / (n.max - n.min);
-				boolean hover = area(x, y + 4, w, 32, () -> slider = () -> n.set(n.min + Math.clamp((mx - x - 5) / (w - 10), 0.0, 1.0) * (n.max - n.min)));
-				double knob = x + 5 + (w - 10) * ease("num" + key, (float) share), size = 11 + 2 * ease("knob" + key, hover);
-				Ui.round(x, y + 25, w, 4, 2, Ui.LINE);
-				Ui.round(x, y + 25, knob - x, 4, 2, Ui.ACCENT, Ui.ROSE);
-				Ui.round(knob - size / 2, y + 27 - size / 2, size, size, size / 2, 0xFFFFFFFF);
-				Type.BODY.right(n.step >= 1 ? String.valueOf(n.get().intValue()) : String.format(Locale.ROOT, "%.1f", n.get()), x + w, y + 14, Ui.MUTED);
+				double share = (n.get() - n.min) / (n.max - n.min), room = half - 32;
+				boolean hover = area(left - 3, y, room + 6, ROW, () -> slider = () -> n.set(n.min + Math.clamp((mx - left - 5) / (room - 10), 0.0, 1.0) * (n.max - n.min)));
+				double knob = left + 5 + (room - 10) * ease("num" + key, (float) share), size = 9 + 2 * ease("knob" + key, hover), middle = y + ROW / 2.0;
+				Ui.round(left, middle - 1.5, room, 3, 1.5, Ui.LINE);
+				Ui.round(left, middle - 1.5, knob - left, 3, 1.5, Ui.ACCENT, Ui.ROSE);
+				Ui.round(knob - size / 2, middle - size / 2, size, size, size / 2, 0xFFFFFFFF);
+				Type.BODY.right(n.step >= 1 ? String.valueOf(n.get().intValue()) : String.format(Locale.ROOT, "%.1f", n.get()), x + w, middle, Ui.MUTED);
 			}
 			case Setting.Text t -> {
 				TextFieldWidget f = field(t, Setting.Text.MAX);
 				if (f.isFocused()) t.set(f.getText());
 				else if (!f.getText().equals(t.get())) f.setText(t.get());
-				input(f, null, "Click to type", x, y + 25, w, 20);
+				input(f, null, "Click to type", left, y + 2, half, 18);
 			}
 		}
 	}
 
-	/** Lays the options out in rows and says how many rows that took. */
-	private int chips(Setting.Choice c, double x, double y, double w, boolean draw) {
-		double at = 0;
-		int rows = 1;
+	/** Lays the options out in rows that end at {@code right}, and says how many rows that took. */
+	private int chips(Setting.Choice c, double right, double y, double w, boolean draw) {
+		List<List<String>> rows = new ArrayList<>(List.of(new ArrayList<>()));
+		double used = 0;
 		for (String option : c.options) {
 			double wide = Type.BODY.width(option) + 16;
-			if (at > 0 && at + wide > w) {
-				at = 0;
-				rows++;
+			if (used > 0 && used + wide > w) {
+				rows.add(new ArrayList<>());
+				used = 0;
 			}
-			if (draw) chip(c, option, x + at, y + (rows - 1) * 22, 18, option.equals(c.get()), () -> c.set(option));
-			at += wide + 4;
+			rows.getLast().add(option);
+			used += wide + 2;
 		}
-		return rows;
+		if (draw) for (int i = 0; i < rows.size(); i++) {
+			double at = right;
+			for (String option : rows.get(i)) at -= Type.BODY.width(option) + 18;
+			for (String option : rows.get(i)) at += chip(c, option, at + 2, y + i * 18, 16, option.equals(c.get()), () -> c.set(option)) + 2;
+		}
+		return rows.size();
 	}
 
-	/** The real HUD element, crosshair or chat line where there is one, otherwise a picture. */
-	private void sample(Module m, double x, double y, double w, double h, float on) {
-		String chat = null, you = minecraft.getSession().getUsername();
-		if (m == Modules.KILL_SAY) chat = "<" + you + "> " + Modules.KILL_LINES.get().split("\\|")[0].strip().replace("{victim}", "Steve");
-		else if (m == Modules.AUTO_GG) chat = "<" + you + "> " + Modules.GG_MESSAGE.get();
-		else if (m == Modules.NAME_PING) chat = "<Steve> hi " + you + "!";
-		else if (m == Modules.CHAT_TIME) chat = "\u00a77[18:42]\u00a7r <Steve> hi";
+	/** A line this mod would put in chat, or null. */
+	private String chatSample(Module m) {
+		String you = minecraft.getSession().getUsername();
+		if (m == Modules.KILL_SAY) return "<" + you + "> " + Modules.KILL_LINES.get().split("\\|")[0].strip().replace("{victim}", "Steve");
+		if (m == Modules.AUTO_GG) return "<" + you + "> " + Modules.GG_MESSAGE.get();
+		if (m == Modules.NAME_PING) return "<Steve> hi " + you + "!";
+		if (m == Modules.CHAT_TIME) return "\u00a77[18:42]\u00a7r <Steve> hi";
+		if (m == Modules.STACK_CHAT) return "<Steve> hi \u00a77(x3)";
+		return null;
+	}
+
+	/** The real HUD element, chat line or crosshair. */
+	private void sample(Module m, String chat, double x, double y, double w, double h) {
 		if (m instanceof HudModule hud) {
 			double k = sharp(Math.min(2, Math.min((w - 20) / hud.width(), (h - 12) / hud.height())));
 			hud.sample(Ui.snap(x + (w - hud.width() * k) / 2), Ui.snap(y + (h - hud.height() * k) / 2), k);
@@ -321,15 +352,12 @@ public final class MenuScreen extends Panel {
 			GlStateManager.scaled(k, k, 1);
 			Ui.shadowText(chat, 0, 0, 0xFFFFFFFF);
 			GlStateManager.popMatrix();
-		} else if (m == Modules.CROSSHAIR) {
+		} else {
 			GlStateManager.pushMatrix();
 			GlStateManager.translated(x + w / 2, y + h / 2, 0);
 			GlStateManager.scaled(2, 2, 1);
 			Whisker.crosshair(0, 0);
 			GlStateManager.popMatrix();
-		} else {
-			int ink = m.settings.stream().filter(s -> s instanceof Setting.Choice c && Colors.isColor(c)).map(s -> Colors.of(((Setting.Choice) s).get())).findFirst().orElse(Ui.ACCENT);
-			Icon.draw(m.id, x + w / 2 - 20, y + h / 2 - 20, 40, Ui.mix(Ui.MUTED, ink, on));
 		}
 	}
 
@@ -340,10 +368,10 @@ public final class MenuScreen extends Panel {
 	}
 
 	private void profiles() {
-		int x = px + PAD, w = split - GAP - px - PAD * 2 - 4;
+		int x = px + PAD, w = split - px - PAD * 2;
 		TextFieldWidget name = field("profile", 32);
-		input(name, null, "New profile name", x, top + PAD, w - 80, 22);
-		button("Create", "plus", x + w + 4 - 80, top + PAD, 80, 22, true, () -> run(() -> {
+		input(name, null, "New profile name", x, top + 8, w - 52, 18);
+		button("Create", null, x + w - 48, top + 8, 48, 18, true, () -> run(() -> {
 			Whisker.profiles.switchTo(name.getText().strip());
 			name.setText("");
 		}, "Created"));
@@ -353,46 +381,51 @@ public final class MenuScreen extends Panel {
 		} catch (IOException e) {
 			names = List.of(Whisker.profiles.active());
 		}
-		int from = top + PAD + 30;
-		double y = list("profiles", x, from, w, bottom - from - 1, names.size() * 38 + 4);
+		int from = top + 34;
+		double y = list("profiles", x - 4, from, w + 6, bottom - from - 4, names.size() * ROW + 4);
 		for (String each : names) {
 			boolean on = each.equals(Whisker.profiles.active());
-			float hover = ease("profile" + each, area(x, y, w, 32, () -> run(() -> Whisker.profiles.switchTo(each), "Switched to " + each)));
-			Ui.outlined(x, y, w, 32, 9, Ui.mix(Ui.CARD, Ui.CARD_HOVER, hover), on ? Ui.ACCENT : Ui.mix(Ui.CARD, Ui.LINE, hover));
-			Icon.draw("Profiles", x + 10, y + 10, 12, on ? Ui.ACCENT : Ui.MUTED);
-			(on ? Type.STRONG : Type.BODY).draw(Type.STRONG.fit(each, w - 90), x + 30, y + 16, Ui.TEXT);
-			if (on) Type.SMALL.right("In use", x + w - 10, y + 16, Ui.ACCENT);
-			y += 38;
+			float hover = ease("profile" + each, area(x - 4, y, w + 8, ROW, () -> run(() -> Whisker.profiles.switchTo(each), "Switched to " + each)));
+			if (hover > 0) Ui.round(x - 4, y, w + 8, ROW, 6, Ui.clear(Ui.CARD, hover));
+			Type.BODY.draw(Type.BODY.fit(each, w - 40), x, y + ROW / 2.0, on ? Ui.TEXT : Ui.mix(Ui.MUTED, Ui.TEXT, hover));
+			if (on) Type.SMALL.right("In use", x + w, y + ROW / 2.0, Ui.ACCENT);
+			y += ROW;
 		}
 		endList("profiles", Ui.PANEL);
 
-		int rx = split + PAD, rw = px + pw - split - PAD * 2, ry = top + PAD;
-		Type.TITLE.draw(Type.TITLE.fit(Whisker.profiles.active(), rw), rx, ry + 10, Ui.TEXT);
-		long on = Modules.ALL.stream().filter(Module::enabled).count();
-		Type.SMALL.draw(notice.isEmpty() ? on + " of " + Modules.ALL.size() + " mods on" : Type.SMALL.fit(notice, rw), rx, ry + 27, notice.isEmpty() ? Ui.MUTED : Ui.ACCENT);
-		row(rx, ry + 42, rw, "Menu color");
-		int saved = 0;
-		for (int i = 0; i < Ui.THEMES.length; i++) if (Ui.THEMES[i][0] == Ui.ACCENT) saved = i;
+		int rx = split, rw = px + pw - PAD - split, ry = top + 8;
+		Type.BODY.draw("Menu color", rx, ry + 9, Ui.TEXT);
+		double step = (rw - 14) / (Ui.THEMES.length - 1.0);
 		for (int i = 0; i < Ui.THEMES.length; i++) {
-			double sx = rx + 2 + i * 26, sy = ry + 70;
+			double sx = rx + i * step, sy = ry + 24;
 			String id = String.valueOf(i);
-			swatch(sx, sy, 18, Ui.THEMES[i][1], Ui.PANEL, i == saved, area(sx - 2, sy - 2, 22, 22, () -> Whisker.profiles.cosmetics.put("theme", id)));
-			Ui.round(sx, sy, 18, 18, 9, Ui.THEMES[i][0], Ui.THEMES[i][1]);
+			swatch(sx, sy, 14, Ui.THEMES[i][1], Ui.PANEL, Ui.THEMES[i][0] == Ui.ACCENT, area(sx - 2, sy - 2, 18, 18, () -> Whisker.profiles.cosmetics.put("theme", id)));
+			Ui.round(sx, sy, 14, 14, 7, Ui.THEMES[i][0], Ui.THEMES[i][1]);
 		}
-		row(rx, ry + 102, rw, "Share this profile");
-		button("Copy", "copy", rx, ry + 128, (rw - 6) / 2.0, 22, false, () -> {
+		line(rx, ry + 50, "Share this profile");
+		button("Copy", null, rx, ry + 74, (rw - 6) / 2.0, 18, false, () -> {
 			setClipboard(Whisker.profiles.export());
 			notice = "Copied " + Whisker.profiles.active();
 		});
-		button("Paste", "paste", rx + (rw + 6) / 2.0, ry + 128, (rw - 6) / 2.0, 22, false, () -> run(() -> {
+		button("Paste", null, rx + (rw + 6) / 2.0, ry + 74, (rw - 6) / 2.0, 18, false, () -> run(() -> {
 			Whisker.profiles.importJson(getClipboard());
 			Whisker.profiles.save();
 		}, "Pasted into " + Whisker.profiles.active()));
-		double line = ry + 162;
-		for (String text : Type.SMALL.wrap("Copy puts every setting and cosmetic on your clipboard as text. Paste replaces the ones in this profile.", rw, 4)) {
-			Type.SMALL.draw(text, rx, line, Ui.MUTED);
-			line += 10;
+		paragraph(notice.isEmpty() ? "Copy puts every setting and cosmetic on your clipboard as text. Paste replaces the ones in this profile." : notice, rx, ry + 104, rw, notice.isEmpty() ? Ui.MUTED : Ui.ACCENT);
+	}
+
+	static void paragraph(String words, double x, double y, double w, int color) {
+		for (String text : Type.SMALL.wrap(words, w, 5)) {
+			Type.SMALL.draw(text, x, y, color);
+			y += 10;
 		}
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		// PNGs dropped into the folder show up on their own.
+		if (page.equals("Skin") && ticks++ % 20 == 0) Skins.reload();
 	}
 
 	private interface FileAction {
@@ -430,9 +463,11 @@ public final class MenuScreen extends Panel {
 		} else if (typing != null) {
 			typing.keyPressed(chr, key);
 			if (typing == field("search", 32)) toTop("mods");
+		} else if (key == Keyboard.KEY_ESCAPE && picked != null) {
+			back();
 		} else if (key == Keyboard.KEY_ESCAPE || key == Whisker.MENU_KEY) {
 			minecraft.openScreen(parent);
-		} else if (page.equals("Mods") && chr > ' ') {
+		} else if (page.equals("Mods") && picked == null && chr > ' ') {
 			TextFieldWidget search = field("search", 32);
 			search.setFocused(true);
 			search.keyPressed(chr, key);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+- Change your skin while you play: **Skin > Add PNG** puts it on at once, without relogging. 64x64 and 64x32 both work, arms are detected, and it stays on after a restart. Only you see it.
+- Smaller, simpler menu: one window at a bit over half the width, plain lists, and a mod's settings open in place of the list.
+- 16 new mods, 73 in total: held item count, saturation, session stats, stopwatch, day counter, biome, hitboxes, steady FOV, stacked chat repeats, longer chat history, boss bar, own name tag, TNT timer, enchant color, no fog and background saver.
+- Fixed: the button that opens the folder for your own capes did nothing.
+
 ## 0.5.0
 
 - Whisker is open source.

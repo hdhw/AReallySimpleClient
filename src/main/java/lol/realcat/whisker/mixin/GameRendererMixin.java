@@ -60,6 +60,22 @@ abstract class GameRendererMixin {
 		GlStateManager.clearColor(fogRed, fogGreen, fogBlue, 0);
 	}
 
+	@Shadow private boolean thiccFog;
+
+	@Inject(method = "setupFog", at = @At("TAIL"))
+	private void whisker$noFog(int pass, float tickDelta, CallbackInfo ci) {
+		// Pass -1 is the sky, which fades into the horizon with fog.
+		if (pass < 0 || !Modules.NO_FOG.enabled() || thiccFog || minecraft.player == null || minecraft.player.hasStatusEffect(net.minecraft.entity.living.effect.StatusEffect.BLINDNESS)) return;
+		if (net.minecraft.client.render.Camera.getBlockInside(minecraft.world, minecraft.getCamera(), tickDelta).getMaterial().isLiquid()) return;
+		GlStateManager.fogStart(100_000);
+		GlStateManager.fogEnd(200_000);
+	}
+
+	@ModifyExpressionValue(method = "tickFov", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/living/player/ClientPlayerEntity;getFovModifier()F"))
+	private float whisker$steadyFov(float change) {
+		return Modules.STEADY_FOV.enabled() ? 1 : change;
+	}
+
 	@ModifyReturnValue(method = "getFov", at = @At("RETURN"))
 	private float whisker$zoom(float fov) {
 		return fov / View.zoom();

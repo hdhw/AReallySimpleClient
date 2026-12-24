@@ -5,6 +5,8 @@ import com.llamalad7.mixinextras.injector.*;
 import com.llamalad7.mixinextras.injector.wrapoperation.*;
 import net.minecraft.client.*;
 import net.minecraft.entity.*;
+import com.llamalad7.mixinextras.injector.wrapoperation.*;
+import net.minecraft.client.gui.chat.ChatGui;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
@@ -19,10 +21,27 @@ import net.minecraft.text.Text;
 abstract class NetworkHandlerMixin {
 	@Shadow private ClientWorld world;
 
-	@ModifyArg(method = "handleChatMessage", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/chat/ChatGui;addMessage(Lnet/minecraft/text/Text;)V"))
-	private Text whisker$chat(Text message) {
-		AutoChat.onChat(message.getString());
-		return Modules.CHAT_TIME.enabled() ? new LiteralText(AutoChat.clock()).append(message) : message;
+	@Unique private String whisker$last = "";
+	@Unique private int whisker$times, whisker$line = 7_000_000;
+
+	@WrapOperation(method = "handleChatMessage", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/chat/ChatGui;addMessage(Lnet/minecraft/text/Text;)V"))
+	private void whisker$chat(ChatGui chat, Text message, Operation<Void> add) {
+		String line = message.getString();
+		AutoChat.onChat(line);
+		Text shown = Modules.CHAT_TIME.enabled() ? new LiteralText(AutoChat.clock()).append(message) : message;
+		if (!Modules.STACK_CHAT.enabled() || line.isBlank()) {
+			whisker$last = "";
+			add.call(chat, shown);
+			return;
+		}
+		// The game swaps out a line when another one comes in under the same number.
+		if (line.equals(whisker$last)) shown = new LiteralText("").append(shown).append(new LiteralText("\u00a77 (x" + ++whisker$times + ")"));
+		else {
+			whisker$last = line;
+			whisker$times = 1;
+			whisker$line++;
+		}
+		chat.addMessage(shown, whisker$line);
 	}
 
 	@Inject(method = "handleTitles", at = @At("TAIL"))

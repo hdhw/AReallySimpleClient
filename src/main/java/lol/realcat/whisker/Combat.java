@@ -12,6 +12,8 @@ import net.minecraft.entity.particle.ParticleType;
 /** Reach, combo and kill tracking, and what they set off. It only reads what the game already did; it never changes a hit. */
 public final class Combat {
 	private static final long SHOW_MS = 3000, FIGHT_MS = 15_000, MARK_MS = 250;
+	static int kills, streak, deaths;
+	private static boolean dead;
 	private static double reach;
 	private static int combo;
 	private static long lastHit;
@@ -54,6 +56,8 @@ public final class Combat {
 		}
 		lastKill = victim;
 		lastKillAt = now;
+		kills++;
+		streak++;
 		AutoChat.onKill(victim);
 		lol.realcat.whisker.cosmetics.PetFollower.cheer();
 		if (known) effect(target);
@@ -96,6 +100,13 @@ public final class Combat {
 	static void tick(Minecraft mc) {
 		boolean justHurt = mc.player.damagedTime > 0 && mc.player.damagedTimer == mc.player.damagedTime;
 		if (justHurt || !recent()) combo = 0;
+		if (dead != mc.player.getHealth() <= 0) {
+			dead = !dead;
+			if (dead) {
+				deaths++;
+				streak = 0;
+			}
+		}
 		if (target != null && (target.world != mc.world || System.currentTimeMillis() - lastHit > FIGHT_MS)) target = null;
 	}
 
