@@ -420,4 +420,71 @@ final class Hats {
 			Shape.turn(U, 2, 7, -5, 0, m.wave(8, 0) * 30, 0);
 		}).glass(water, 0.5f, false, null).glass(glass, 0.22f, false, null);
 	}
+
+	static Shape pumpkin(int skin) {
+		Voxels v = voxels(), face = voxels();
+		for (int x = -10; x < 10; x++) for (int y = -14; y < 5; y++) for (int z = -10; z < 10; z++) {
+			double a = Math.atan2(z + 0.5, x + 0.5), rib = 0.5 + 0.5 * Math.cos(a * 8), r = Math.sqrt(Math.pow(x + 0.5, 2) + Math.pow((y + 5) * 1.03, 2) + Math.pow(z + 0.5, 2)), most = 9.4 + rib * 0.7;
+			if (r > most || r < most - 1.6) continue;
+			// Open at the bottom, with your head inside.
+			if (y < -13) continue;
+			v.set(x, y, z, shade(skin, 0.72 + rib * 0.36 + y * 0.008));
+		}
+		String[] cut = {"..X......X..", ".XXX....XXX.", ".XXX....XXX.", "............", ".....XX.....", "............", "XX.X.XX.X.XX", ".XXXXXXXXXX.", "..XX.XX.XX.."};
+		for (int row = 0; row < cut.length; row++) for (int col = 0; col < 12; col++) if (cut[row].charAt(col) == 'X') {
+			int x = col - 6, y = -1 - row;
+			for (int z = -11; z < -5; z++) v.clear(x, y, z, 1, 1, 1);
+			face.set(x, y, -8, row > 6 ? 0xFFD75A : 0xFFE98A);
+		}
+		v.box(-1, 5, -1, 2, 3, 2, 0x5E8A3A).box(0, 7, -2, 2, 1, 2, 0x4F7A32);
+		return new Shape().add(v).glow(face, null);
+	}
+
+	static Shape cone(int plastic) {
+		Voxels v = voxels();
+		v.box(-9, 0, -9, 18, 1, 18, shade(plastic, 0.8));
+		for (int y = 1; y < 18; y++) v.ring(0, y, 0, 1, 7.6 - y * 0.37, y > 15 ? 0 : 5.6 - y * 0.37, y > 4 && y < 9 || y > 12 && y < 15 ? 0xF7F3EC : shade(plastic, 0.95 + y * 0.012));
+		return s(v);
+	}
+
+	static Shape cupcake(int icing) {
+		Voxels v = voxels(), cherry = voxels();
+		for (int y = 0; y < 6; y++) for (int x = -9; x < 9; x++) for (int z = -9; z < 9; z++) {
+			double r = Math.hypot(x + 0.5, z + 0.5), most = 6.8 + y * 0.32;
+			if (r < most) v.set(x, y, z, (int) Math.floor((Math.atan2(z + 0.5, x + 0.5) + Math.PI) * 5) % 2 == 0 ? 0xE9B872 : 0xC98F4E);
+		}
+		// The icing goes round and up.
+		for (int i = 0; i < 90; i++) {
+			double a = i * 0.24, up = i / 90.0, r = 6.6 * (1 - up);
+			v.ball(Math.cos(a) * r, 6.5 + up * 9, Math.sin(a) * r, 2.7 - up, 1.7, 2.7 - up, shade(icing, 0.92 + 0.16 * Math.sin(a) + up * 0.1));
+		}
+		int[] sugar = {0xFF5F8F, 0x5CC8FF, 0xFFE08A, 0x8AE08A};
+		for (int i = 0; i < 16; i++) {
+			double a = i * 2.4, r = 8.2 - i * 0.28;
+			v.ball(Math.cos(a) * r, 7.5 + i * 0.42, Math.sin(a) * r, 0.7, 0.7, 0.7, sugar[i % 4]);
+		}
+		cherry.ball(0, 17.5, 0, 2.2, 2.1, 2.2, 0xD8203A).set(-1, 18, -2, 0xFFB0BC).box(0, 19, 0, 1, 3, 1, 0x4F7A32);
+		return new Shape().add(v).add(cherry, m -> Shape.turn(U, 0, 16, 0, 0, 0, m.wave(33, 0) * 4));
+	}
+
+	static Shape graduate(int cloth) {
+		Voxels v = voxels(), tassel = voxels();
+		v.ring(0, 0, 0, 4, 8.3, 6.8, shade(cloth, 0.85)).box(-11, 4, -11, 22, 1, 22, cloth).box(-10, 5, -10, 20, 1, 20, shade(cloth, 1.15)).box(-1, 6, -1, 2, 1, 2, 0xFFC94D);
+		for (int i = 0; i < 11; i++) v.set(i, 6, 0, 0xFFC94D);
+		tassel.box(11, 0, 0, 1, 6, 1, 0xFFC94D).box(10, -4, -1, 3, 4, 3, 0xFFC94D).box(10, -1, -1, 3, 1, 3, 0xD99A2B);
+		return new Shape().add(v).add(tassel, m -> Shape.turn(U, 11, 6, 0, m.wave(31, 0) * 8 + m.speed() * 16 * m.wave(8, 0), 0, m.wave(43, 0.2) * 8));
+	}
+
+	static Shape antennae(int glow) {
+		Voxels band = voxels().ring(0, -4, 0, 1, 8.4, 7.4, 0x3A3448);
+		Shape s = new Shape().add(band);
+		for (int side : new int[] {-1, 1}) {
+			Voxels stalk = voxels(), tip = voxels();
+			for (int y = 0; y < 13; y++) stalk.set((int) Math.round(side * (4 + y * y * 0.02)) - (side > 0 ? 0 : 1), y, 0, shade(0x4A4460, 1 + y * 0.03));
+			tip.ball(side * 7.4, 14.5, 0.5, 2.3, 2.3, 2.3, glow);
+			Shape.Pose sway = m -> Shape.turn(U, side * 4, 0, 0, m.wave(26, side * 0.2) * 7 + m.speed() * 10, 0, side * m.wave(35, 0) * 8);
+			s.add(stalk, sway).glow(tip, sway);
+		}
+		return s;
+	}
 }

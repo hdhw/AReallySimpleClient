@@ -83,6 +83,13 @@ public final class Bench {
 		}
 		step(4, () -> mc.player.yaw = 0);
 		step(40, () -> REPORT.append("drawn ").append(mc.worldRenderer.getChunkDebugInfo()).append('\n'));
+		if (Boolean.getBoolean("simpleclient.newcost")) {
+			step(0, SmokeMore::places);
+			cost("all of 0.8.0 at once", 16, () -> SmokeMore.all(true), () -> SmokeMore.all(false));
+			cost("all the new HUD parts", 8, () -> SmokeMore.LINES.forEach(id -> Smoke.one(id, true)), () -> SmokeMore.all(false));
+			for (String id : List.of("inventory", "compass", "fps_graph", "resources", "custom_text", "waypoints", "nick_hider", "mood")) cost(id, 6, () -> Smoke.one(id, true), () -> Smoke.one(id, false));
+			return;
+		}
 		if (Boolean.getBoolean("simpleclient.fxcost")) {
 			cost("every visual at once", 12, () -> Smoke.allVisuals(true), () -> Smoke.allVisuals(false));
 			step(0, () -> {

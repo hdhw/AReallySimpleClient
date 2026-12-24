@@ -2,6 +2,7 @@ package lol.realcat.simpleclient;
 
 import java.util.List;
 import java.util.Locale;
+import lol.realcat.simpleclient.fx.Party;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.global.LightningBoltEntity;
@@ -29,6 +30,7 @@ public final class Combat {
 			target = living;
 			if (Modules.HIT_PARTICLES.enabled()) for (int i = 0; i < Modules.PARTICLE_AMOUNT.get(); i++) mc.particleManager.addEmitter(hit, particle(Modules.PARTICLE_KIND.get()));
 		}
+		if (Modules.HIT_WORDS.enabled() && mc.crosshairTarget != null && mc.crosshairTarget.entity == hit) Party.hit(mc.crosshairTarget.facePos.x, mc.crosshairTarget.facePos.y, mc.crosshairTarget.facePos.z);
 		if (Modules.HIT_SOUND.enabled()) {
 			String sound = switch (Modules.SOUND_KIND.get()) { case "Pop" -> "random.pop"; case "Meow" -> "mob.cat.meow"; case "Pling" -> "note.pling"; case "Anvil" -> "random.anvil_land"; default -> "random.successful_hit"; };
 			mc.player.playSound(sound, Modules.SOUND_VOLUME.get().floatValue() / 100, Modules.SOUND_PITCH.get().floatValue());
@@ -36,6 +38,8 @@ public final class Combat {
 		if (mc.crosshairTarget == null || mc.crosshairTarget.entity != hit) return;
 		reach = mc.crosshairTarget.facePos.distanceTo(mc.player.getEyePosition(1));
 		if (hit instanceof LivingEntity living && living.invulnerableTicks <= 10) combo++;
+		Stats.bestCombo = Math.max(Stats.bestCombo, combo);
+		Stats.bestReach = Math.max(Stats.bestReach, reach);
 		lastHit = System.currentTimeMillis();
 	}
 
@@ -58,6 +62,10 @@ public final class Combat {
 		lastKillAt = now;
 		kills++;
 		streak++;
+		if (Modules.KILL_SOUND.enabled()) {
+			String sound = switch (Modules.KILL_SOUND_KIND.get()) { case "Firework" -> "fireworks.largeBlast"; case "Thunder" -> "ambient.weather.thunder"; case "Meow" -> "mob.cat.meow"; case "Bell" -> "note.pling"; default -> "random.levelup"; };
+			Minecraft.getInstance().player.playSound(sound, Modules.KILL_VOLUME.get().floatValue() / 100, 1);
+		}
 		AutoChat.onKill(victim);
 		lol.realcat.simpleclient.cosmetics.PetFollower.cheer();
 		if (known) effect(target);
@@ -73,6 +81,15 @@ public final class Combat {
 		var mc = Minecraft.getInstance();
 		if (Modules.KILL_KIND.get().equals("Lightning")) {
 			mc.world.addGlobalEntity(new LightningBoltEntity(mc.world, at.x, at.y, at.z));
+			return;
+		}
+		if (Modules.KILL_KIND.get().equals("Confetti")) {
+			Party.confetti(at.x, at.y + 1, at.z);
+			return;
+		}
+		if (Modules.KILL_KIND.get().equals("Firework")) {
+			Party.firework(at.x, at.y + 1.5, at.z);
+			mc.player.playSound("fireworks.blast", 0.7f, 1);
 			return;
 		}
 		ParticleType kind = particle(Modules.KILL_KIND.get());
@@ -104,6 +121,7 @@ public final class Combat {
 			dead = !dead;
 			if (dead) {
 				deaths++;
+				Waypoints.died();
 				streak = 0;
 			}
 		}

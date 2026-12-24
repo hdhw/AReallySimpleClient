@@ -4,6 +4,8 @@ A free, open source Minecraft 1.8.9 PvP client with its own menus, HUD and cosme
 
 ![Throwing yourself across the menu, then a small you across the snow](docs/throw.gif)
 ![Outfits with ears and tails, next to Mini You](docs/outfits.png)
+![Waypoints with a compass, and twenty HUD parts](docs/waypoints.png)
+![Comic hits, color moods, footprints and a hat of light](docs/more.png)
 ![Menu](docs/menu.png)
 ![Before, then the same player after adding a PNG: with armor, with a cape and in first person](docs/skins.png)
 ![Skin page](docs/skin-page.png)
@@ -41,14 +43,16 @@ This builds AReallySimpleClient, makes an `AReallySimpleClient` folder in Prism 
 
 | | |
 |---|---|
-| HUD | FPS, CPS, ping, reach, combo, coordinates, potions, clock, keystrokes, armor, speed, direction, server, play time, memory, healing, held item count, saturation, session stats, stopwatch, day, biome, lyrics. The arrows at the top right (**Move HUD**) let you drag to move, scroll to resize and right-click to edit |
-| PvP | Toggle sprint and sneak, 1.7 block hitting, hit delay fix, hurt camera strength, custom crosshair, hit marker, hit color, hit particles, kill effects, hit sound, click pulse, low fire, hitboxes, steady FOV |
-| Chat | Kill Say, Auto GG, name ping, chat time, stacked repeats, 2000 lines of history, ping as numbers in the player list |
-| Fun | Mini You (hold G to grab, let go to throw), lyrics in the air, 16 emotes (hold B, scroll for more), player trail, shot trails, jump rings, sparkles, painted skies with shooting stars, a pet that talks |
-| Visual | Zoom (C), freelook (Left Alt), fullbright, scoreboard, block outline, time changer, clear weather, hand view, item physics, motion blur, stretched view, boss bar, own name tag, TNT timer, enchant color |
-| Speed | Max FPS mode, entity distance, no fog, 30 FPS in the background |
-| Wardrobe | 127 cosmetics: 26 capes, 33 hats (10 are ears), 14 face pieces, 12 wings, 10 tails, 11 auras, 21 pets. Point at one to try it on, click to wear it, pick a colour below yourself. Drag beside yourself to spin, or grab yourself and throw |
+| HUD | FPS, CPS, ping, reach, combo, coordinates, potions, clock, keystrokes, armor, speed, direction, server, play time, memory, healing, held item count, saturation, session stats, stopwatch, day, biome, lyrics, compass, inventory view, FPS graph, lowest FPS, mouse strokes, arrows, blocks, pearls, resources, bow charge, food info, movement, server speed (TPS), players online, block info, XP, distance walked, view angles, portal coordinates, light, weather, date, texture packs, session bests, countdown, your own text. The arrows at the top right (**Move HUD**) let you drag to move, scroll to resize and right-click to edit |
+| PvP | Toggle sprint and sneak, 1.7 block hitting, hit delay fix, hurt camera strength, custom crosshair, hit marker, hit color, hit particles, kill effects, hit sound, click pulse, low fire, hitboxes, steady FOV, low health glow, kill sound, steady camera, no stuck arrows, durability warning |
+| Chat | Kill Say, Auto GG, name ping, chat time, stacked repeats, 2000 lines of history, ping as numbers in the player list, chat filter, highlighted words, a star for friends, three quick messages on keys, chat faces (`:shrug:`), right click to copy, keep chat, smooth chat, chat background |
+| Fun | Mini You (hold G to grab, let go to throw), lyrics in the air, 24 emotes (hold B, scroll for more), player trail, shot trails, jump rings, sparkles, painted skies with shooting stars, a pet that talks and has a name, comic hits, fireworks when a game ends, footprints, hat of light, tiny, giant or upside down you |
+| Visual | Waypoints (N), zoom (C, scroll to go further), freelook (Left Alt), fullbright, scoreboard, block outline, time changer, clear weather, hand view, item physics, motion blur, stretched view, boss bar, own name tag, TNT timer, enchant color, color moods, cinematic bars, nick hider, clean name tags, item labels, item details, clear inventory, smooth hotbar, no pumpkin blur, hide your armor, chunk borders |
+| Speed | Max FPS mode, entity distance, no fog, 30 FPS in the background, fast world switch, fewer particles, hide things, menu FPS |
+| Tools | Key notes, reconnect button, confirm disconnect, copy screenshots, skip front view, break reminder |
+| Wardrobe | 140 cosmetics: 34 capes, 38 hats (10 are ears), 14 face pieces, 12 wings, 10 tails, 11 auras, 21 pets. Point at one to try it on, click to wear it, pick a colour below yourself. Drag beside yourself to spin, or grab yourself and throw |
 | Skin | Wear any skin PNG right away, on you or on everyone. Classic or slim arms |
+| Waypoints | Every place you marked in this world. Click a dot to change its color |
 | Profiles | Separate setups that you can copy and paste as text |
 
 For your own cape, put a PNG in the folder that **Wardrobe > Capes > Your own** opens.
@@ -68,6 +72,10 @@ Only you see it. Other players and your Minecraft account keep your real skin; t
 - Both leave at least 3 seconds between messages, and can't run commands, so pasting someone's profile is safe.
 - **Lyrics** work with the Spotify desktop app on Windows, without signing in anywhere. Windows says which song is playing, and the song's title, artist, album and length go to [lrclib.net](https://lrclib.net) to find the words. That is a free database written by its users, so some songs are missing or slightly off. You then see the song's name instead, and **Earlier (seconds)** fixes the timing. Both lyrics mods are off until you turn them on.
 - Shot trails only follow your own pearls, arrows and snowballs. The game doesn't say who threw what, so it goes by things that appear next to you right after you used an item.
+- **Waypoints** are saved per server and world, in `config/areallysimpleclient/waypoints.json`. The one for your last death adds itself. They only know places you marked yourself.
+- **Nick Hider** changes your name on your screen only, for videos. Everyone else still sees the real one.
+- **Quick Messages** can't run commands, for the same reason as Kill Say.
+- **Item Labels** and the inventory view only show what you could see anyway, and walls hide the labels.
 - **Hitboxes** are the same boxes as F3+B, and walls still hide them.
 - **TNT Timer** counts the normal 4 second fuse. The server doesn't send the real one, so it is off where a server changes it.
 - Only you can see your skin, cosmetics, emotes and effects. There is no server behind them, and none of them send anything to the server you play on.
@@ -83,10 +91,11 @@ Measured with version 0.4.0 on a laptop with an i5-13420H and RTX 2050 at 1280x7
 | AReallySimpleClient | 981 | 284 | 1268 | 699, wearing one of each | 739 |
 | AReallySimpleClient, Max FPS mode (6 chunks, fast graphics) | 1192 | 392 | 1345 | 945, wearing one of each | 893 |
 
-Every number is the average of two runs, taken in turns. 0.6.0 took as much time per frame as 0.5.0 when both were tested in turns.
+Every number is the average of two runs, taken in turns. 0.6.0 took as much time per frame as 0.5.0 when both were tested in turns. One run of 0.8.0 got 958, 1364, 724 and 775 FPS in the same four views, so it is about as fast.
 
 - **1000 FPS:** Max FPS mode gets there while looking at the world. The normal setup got 955 and 1006.
 - **With every visual on at once** (lyrics, sky, sparkles, trails, blur and the rest) it was 729 FPS against 978 without, or 806 against 1082 in Max FPS mode. The painted sky costs the most.
+- **With everything new in 0.8.0 on at once** (all 26 new HUD parts, waypoints, mood, footprints and more) it was 685 FPS against 918 without, which is 0.21 ms more per frame. One HUD part costs about 0.006 ms.
 - **A hot laptop or a second game** can cut these in half.
 - **Cosmetics** cost about 0.2 ms per frame when you wear one of each. The open menu costs about 0.4 ms (0.6.0), and nothing when closed.
 - The speed comes mostly from Argentum and Sarcio.
@@ -122,7 +131,7 @@ public static final Module FULLBRIGHT = module("fullbright", "Fullbright", "Ligh
 hat("crown", "Crown", 0xFFC23D, Hats::crown);
 ```
 
-**Add something to the world:** draw it from `WorldFx.render`. `runSmoke -Pjvm=-Dsimpleclient.fx=true` takes pictures of all of these in about a minute and a half, `-Dsimpleclient.throw=true` does it for throwing, `-Dsimpleclient.skin=true` for skins, `-Dsimpleclient.extras=true` for the mods added in 0.6, and `-Dsimpleclient.gallery=true` for every cosmetic.
+**Add something to the world:** draw it from `WorldFx.render`. `runSmoke -Pjvm=-Dsimpleclient.fx=true` takes pictures of all of these in about a minute and a half, `-Dsimpleclient.throw=true` does it for throwing, `-Dsimpleclient.skin=true` for skins, `-Dsimpleclient.extras=true` for the mods added in 0.6, `-Dsimpleclient.more=true` for the ones added in 0.8, and `-Dsimpleclient.gallery=true` for every cosmetic.
 
 The code uses [Feather](https://github.com/OrnitheMC/feather-mappings) mappings (build 2) through [Ploceus](https://github.com/OrnitheMC/ploceus) and Fabric Loom. Want to send something in? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -134,15 +143,11 @@ The code uses [Feather](https://github.com/OrnitheMC/feather-mappings) mappings 
 
 Ideas that other clients have and AReallySimpleClient doesn't. Want to build one? Open an issue first.
 
-- Waypoints
 - A skin for one certain player, or by username
 - Skins with more pixels than 64x64
-- Tab list, scoreboard and chat settings, such as moving or resizing them
-- Arrow and block counters that show only in fights
-- Texture pack switcher with previews, and pack info on the HUD
-- Quick chat messages on a key
-- Nick hider
-- Replays and screenshot tools
+- Tab list and chat that you can move or resize
+- Texture pack switcher with previews
+- Replays
 - Linux and macOS
 
 ## Credits

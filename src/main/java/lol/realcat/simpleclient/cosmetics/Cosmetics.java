@@ -125,6 +125,14 @@ public final class Cosmetics {
 		cape("fireflies", "Fireflies", 0xE8F26B, true, CapeArt::fireflies);
 		cape("city", "City Night", 0xC05A9C, true, CapeArt::city);
 		cape("fishbones", "Fishbones", 0x4FA3C8, true, CapeArt::fishbones);
+		cape("honeycomb", "Honeycomb", 0xFFB52E, true, CapeArt::honeycomb);
+		cape("watermelon", "Watermelon", 0xF2505D, false, CapeArt::watermelon);
+		cape("circuit", "Circuit Board", 0x2FD9A0, true, CapeArt::circuit);
+		cape("plaid", "Plaid", 0xD0454C, false, CapeArt::plaid);
+		cape("bamboo", "Bamboo", 0x5FA84E, true, CapeArt::bamboo);
+		cape("candy", "Candy Cane", 0xE5394B, true, CapeArt::candy);
+		cape("rainy", "Rainy Window", 0x5C8DFF, true, CapeArt::rain);
+		cape("disco", "Dance Floor", 0xB04DFF, true, CapeArt::disco);
 		loadCustomCapes();
 
 		hat("cat_ears", "Cat Ears", 0x6A5C78, Hats::catEars);
@@ -159,6 +167,11 @@ public final class Cosmetics {
 		hat("cowboy", "Cowboy", 0x9A6238, Hats::cowboy);
 		hat("chef", "Chef", 0xF7F3EC, Hats::chef);
 		hat("beanie", "Beanie", 0x4D8DFF, Hats::beanie);
+		hat("pumpkin", "Jack-o'-lantern", 0xF08A24, Hats::pumpkin);
+		hat("cone", "Traffic Cone", 0xFF6A2A, Hats::cone);
+		hat("cupcake", "Cupcake", 0xFFA6CF, Hats::cupcake);
+		hat("graduate", "Graduation Cap", 0x2E2A3A, Hats::graduate);
+		hat("antennae", "Antennae", 0x8CFF9A, Hats::antennae);
 		hat("party", "Party Hat", 0xFF5FA0, Hats::party);
 
 		face("shades", "Shades", 0x2A2633, Faces::shades);

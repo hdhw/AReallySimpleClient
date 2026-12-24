@@ -76,6 +76,7 @@ public final class AutoChat {
 		long now = System.currentTimeMillis();
 		if (now - lastGame < GAME_MS) return;
 		lastGame = now;
+		if (Modules.WIN_PARTY.enabled()) lol.realcat.simpleclient.fx.Party.win();
 		String line = message(Modules.GG_MESSAGE.get(), "");
 		if (!Modules.AUTO_GG.enabled() || line.isEmpty()) return;
 		say(line, Modules.GG_DELAY.get());
@@ -93,6 +94,15 @@ public final class AutoChat {
 		String clean = out.toString().strip();
 		if (clean.startsWith("/") && !clean.matches("/(ac|all|shout) .+")) return "";
 		return clean.substring(0, Math.min(clean.length(), 100));
+	}
+
+	/** A message you sent with a key. Goes out at once, but not faster than you could type it. */
+	static void quick(String text) {
+		String line = message(text, "");
+		long now = System.currentTimeMillis();
+		if (line.isEmpty() || now - lastSent < 1000) return;
+		lastSent = now;
+		Minecraft.getInstance().player.sendChat(line);
 	}
 
 	/** Only one message waits at a time, so a killing spree never floods chat. */

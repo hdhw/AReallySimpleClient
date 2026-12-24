@@ -10,7 +10,8 @@ import net.minecraft.entity.Entity;
 public final class Emotes {
 	public enum Emote {
 		WAVE("Wave"), CLAP("Clap"), DAB("Dab"), FLOSS("Floss"), DISCO("Disco"), BACKFLIP("Backflip"), SIT("Sit"), T_POSE("T-Pose"),
-		PAWS("Paws Up"), JACKS("Star Jumps"), HEADBANG("Headbang"), GUITAR("Air Guitar"), ROBOT("Robot"), KICKS("Squat Kicks"), CARTWHEEL("Cartwheel"), SLEEP("Nap");
+		PAWS("Paws Up"), JACKS("Star Jumps"), HEADBANG("Headbang"), GUITAR("Air Guitar"), ROBOT("Robot"), KICKS("Squat Kicks"), CARTWHEEL("Cartwheel"), SLEEP("Nap"),
+		SALUTE("Salute"), SHRUG("Shrug"), FACEPALM("Facepalm"), ZOMBIE("Zombie"), PUSH_UPS("Push-ups"), MEDITATE("Meditate"), RUNNING_MAN("Running Man"), BOW("Take a Bow");
 
 		public final String label;
 
@@ -184,6 +185,66 @@ public final class Emotes {
 				m.head.rotationX = 0;
 				m.head.rotationY = 0.35f * in;
 			}
+			case SALUTE -> {
+				arm(m, true, -2.1, -0.65, 0.35, in);
+				arm(m, false, 0, 0, 0, in);
+				m.head.rotationX = -0.08f * in;
+				m.head.rotationY = 0;
+			}
+			case SHRUG -> {
+				double s = Math.pow(Math.max(0, Math.sin(t * 2.6)), 0.5);
+				arm(m, true, -0.75 * s, 0.35, 0.55 * s, in);
+				arm(m, false, -0.75 * s, -0.35, -0.55 * s, in);
+				m.head.rotationZ = (float) (0.22 * s) * in;
+			}
+			case FACEPALM -> {
+				arm(m, true, -2.05, -0.55, 0, in);
+				arm(m, false, -0.1, 0, -0.1, in);
+				m.head.rotationX = 0.42f * in;
+				m.head.rotationY = (float) Math.sin(t * 5) * 0.16f * in;
+			}
+			case ZOMBIE -> {
+				double s = Math.sin(t * 2.4);
+				arm(m, true, -1.5 + s * 0.12, 0.08, 0, in);
+				arm(m, false, -1.5 - s * 0.12, -0.08, 0, in);
+				m.head.rotationZ = (float) (0.3 + 0.12 * s) * in;
+				m.rightLeg.rotationX = (float) (0.35 * s) * in;
+				m.leftLeg.rotationX = (float) (-0.35 * s) * in;
+			}
+			case PUSH_UPS -> {
+				double down = 0.5 - 0.5 * Math.cos(t * 4);
+				arm(m, true, -1.55 + down * 0.5, 0, 0.15 + down * 0.6, in);
+				arm(m, false, -1.55 + down * 0.5, 0, -0.15 - down * 0.6, in);
+				m.rightLeg.rotationX = m.leftLeg.rotationX = 0;
+				m.head.rotationX = -0.5f * in;
+				m.head.rotationY = 0;
+			}
+			case MEDITATE -> {
+				m.rightLeg.rotationX = m.leftLeg.rotationX = -1.45f * in;
+				m.rightLeg.rotationY = -0.5f * in;
+				m.leftLeg.rotationY = 0.5f * in;
+				arm(m, true, -0.75, 0.1, 0.45, in);
+				arm(m, false, -0.75, -0.1, -0.45, in);
+				m.head.rotationX = 0.12f * in;
+				m.head.rotationY = 0;
+			}
+			case RUNNING_MAN -> {
+				double s = Math.sin(t * 8), up = Math.max(0, s), other = Math.max(0, -s);
+				m.rightLeg.rotationX = (float) (-1.25 * up + 0.45 * other) * in;
+				m.leftLeg.rotationX = (float) (-1.25 * other + 0.45 * up) * in;
+				arm(m, true, -1.1 - 0.5 * s, -0.15, 0, in);
+				arm(m, false, -1.1 - 0.5 * s, 0.15, 0, in);
+				m.head.rotationX = (float) (0.1 * Math.abs(s)) * in;
+			}
+			case BOW -> {
+				double s = Math.pow(Math.max(0, Math.sin(t * 1.8)), 0.6);
+				arm(m, true, -0.9 * s, -0.75 * s, 0, in);
+				arm(m, false, 0.5 * s, 0, -0.35 * s, in);
+				m.head.rotationX = (float) (0.35 * s) * in;
+				m.head.rotationY = 0;
+				// The model leans from the feet, so the legs turn back to stay straight.
+				m.rightLeg.rotationX = m.leftLeg.rotationX = (float) (-0.62 * s) * in;
+			}
 		}
 		// The second skin layer follows the head.
 		m.hat.rotationX = m.head.rotationX;
@@ -225,6 +286,19 @@ public final class Emotes {
 				double p = Math.min(1, t * 3);
 				GlStateManager.translated(0, (0.14 + WorldFx.snow(who.world, who.x, who.y, who.z)) * p, -0.9 * p);
 				GlStateManager.rotatef((float) (90 * p), 1, 0, 0);
+			}
+			case MEDITATE -> GlStateManager.translated(0, (-0.55 + 0.75 + Math.sin(t * 1.6) * 0.07) * Math.min(1, t * 2), 0);
+			case RUNNING_MAN -> GlStateManager.translated(0, Math.abs(Math.sin(t * 8)) * 0.09, 0);
+			case PUSH_UPS -> {
+				double p = Math.min(1, t * 3), down = 0.5 - 0.5 * Math.cos(t * 4);
+				GlStateManager.translated(0, (0.62 - down * 0.32) * p + WorldFx.snow(who.world, who.x, who.y, who.z) * p, 0.9 * p);
+				GlStateManager.rotatef((float) (-84 * p), 1, 0, 0);
+			}
+			case BOW -> {
+				double s = Math.pow(Math.max(0, Math.sin(t * 1.8)), 0.6) * Math.min(1, t * 5);
+				GlStateManager.translated(0, 0.72, 0);
+				GlStateManager.rotatef((float) (-36 * s), 1, 0, 0);
+				GlStateManager.translated(0, -0.72, 0);
 			}
 			case DISCO, FLOSS -> GlStateManager.translated(0, Math.abs(Math.sin(t * 9.5)) * 0.04, 0);
 			default -> {}

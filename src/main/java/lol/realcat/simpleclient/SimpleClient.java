@@ -13,6 +13,7 @@ import lol.realcat.simpleclient.ui.MenuScreen;
 import lol.realcat.simpleclient.ui.Ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.options.KeyBinding;
+import net.minecraft.client.options.ServerListEntry;
 import net.minecraft.client.render.Window;
 import net.minecraft.client.render.platform.GlStateManager;
 import org.apache.logging.log4j.LogManager;
@@ -27,7 +28,10 @@ public final class SimpleClient {
 	/** Profiles, skins and capes. */
 	public static Path folder;
 	public static Profiles profiles;
+	/** The last server you were on, for the reconnect button. */
+	public static ServerListEntry lastServer;
 	private static boolean sneaking;
+	private static int perspective;
 
 	private SimpleClient() {}
 
@@ -36,6 +40,7 @@ public final class SimpleClient {
 		folder = folder(mc.gameDir.toPath().resolve("config"));
 		Cosmetics.load();
 		Skins.reload();
+		Waypoints.load(folder.resolve("waypoints.json"));
 		profiles = new Profiles(folder.resolve("profiles"), Modules.ALL);
 		try {
 			profiles.start();
@@ -70,6 +75,15 @@ public final class SimpleClient {
 			AutoChat.reset();
 			return;
 		}
+		if (!mc.isSingleplayer() && mc.getCurrentServerEntry() != null) lastServer = mc.getCurrentServerEntry();
+		// F5 goes first person, behind you, in front of you. Emotes go straight to the last one, and that has to keep working.
+		if (Modules.SKIP_FRONT.enabled() && perspective == 1 && mc.options.perspective == 2) {
+			mc.options.perspective = 0;
+			mc.worldRenderer.onViewChanged();
+		}
+		perspective = mc.options.perspective;
+		Stats.tick(mc);
+		Reminders.tick(mc);
 		Combat.tick(mc);
 		AutoChat.tick(mc);
 		PetFollower.tick(mc);
@@ -97,7 +111,12 @@ public final class SimpleClient {
 		}
 		for (Module m : Modules.ALL) {
 			if (m.key != code || m.holdKey || m == Modules.EMOTES) continue;
+			if (m.press != null) {
+				if (m.enabled()) m.press.run();
+				continue;
+			}
 			m.setEnabled(!m.enabled());
+			if (Modules.KEY_NOTES.enabled()) Toasts.show(m.name + (m.enabled() ? " on" : " off"));
 			save();
 		}
 	}
@@ -129,6 +148,7 @@ public final class SimpleClient {
 		if (crosshair) crosshair(w / 2, h / 2);
 		if (Modules.HIT_MARKER.enabled()) hitMarker(w / 2, h / 2);
 		if (Modules.CLICK_PULSE.enabled() && mc.options.perspective == 0) ScreenFx.pulse(w / 2.0, h / 2.0);
+		if (!(mc.screen instanceof MenuScreen)) Toasts.draw(w);
 		if (mc.options.debugEnabled || mc.screen instanceof MenuScreen) return;
 		for (HudModule m : Modules.HUD) if (m.enabled()) m.render(w, h, false);
 		GlStateManager.color4f(1, 1, 1, 1);
@@ -155,8 +175,22 @@ public final class SimpleClient {
 	public static void crosshair(int cx, int cy) {
 		int len = Modules.CROSS_SIZE.get().intValue(), gap = Modules.CROSS_GAP.get().intValue(), t = Modules.CROSS_WIDTH.get().intValue();
 		int color = Colors.of(Modules.CROSS_COLOR.get()), o = t / 2;
+		String shape = Modules.CROSS_SHAPE.get();
+		if (shape.equals("Circle")) {
+			ScreenFx.ring(cx + 0.5, cy + 0.5, gap + len, t, color, Modules.CROSS_OUTLINE.get());
+			if (Modules.CROSS_DOT.get()) Ui.rect(cx - o, cy - o, t, t, color);
+			return;
+		}
 		int[][] bars = {{-gap - len - o, -o, len, t}, {gap + t - o, -o, len, t}, {-o, -gap - len - o, t, len}, {-o, gap + t - o, t, len},
 				Modules.CROSS_DOT.get() ? new int[] {-o, -o, t, t} : new int[] {0, 0, 0, 0}};
+		if (shape.equals("T")) bars[2] = new int[4];
+		if (shape.equals("Square")) {
+			int r = gap + len;
+			bars[0] = new int[] {-r - o, -r - o, r * 2 + t, t};
+			bars[1] = new int[] {-r - o, r - o, r * 2 + t, t};
+			bars[2] = new int[] {-r - o, -r - o + t, t, r * 2 - t};
+			bars[3] = new int[] {r - o, -r - o + t, t, r * 2 - t};
+		}
 		if (Modules.CROSS_OUTLINE.get()) for (int[] b : bars) if (b[2] * b[3] > 0) Ui.rect(cx + b[0] - 1, cy + b[1] - 1, b[2] + 2, b[3] + 2, 0xA0000000);
 		for (int[] b : bars) if (b[2] * b[3] > 0) Ui.rect(cx + b[0], cy + b[1], b[2], b[3], color);
 	}

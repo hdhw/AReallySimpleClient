@@ -8,7 +8,7 @@ import java.util.List;
 
 /** One switchable feature in the mod menu. */
 public class Module {
-	public enum Category { HUD, PVP, CHAT, FUN, VISUAL, PERFORMANCE }
+	public enum Category { HUD, PVP, CHAT, FUN, VISUAL, PERFORMANCE, TOOLS }
 
 	public static final int NO_KEY = 0;
 
@@ -21,6 +21,8 @@ public class Module {
 	public int key;
 	/** The key works while held, instead of switching the module on and off. */
 	public boolean holdKey;
+	/** What the key does instead of switching the module on and off, if anything. */
+	public Runnable press;
 
 	public Module(String id, String name, String description, Category category, boolean enabled, int key) {
 		this.id = id;

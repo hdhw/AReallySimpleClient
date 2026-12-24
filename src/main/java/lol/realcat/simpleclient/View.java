@@ -5,7 +5,7 @@ import net.minecraft.entity.Entity;
 
 /** Zoom and freelook: both change the camera, never the player. */
 public final class View {
-	private static double zoom = 1;
+	private static double zoom = 1, further = 1;
 	private static long lastFrame;
 
 	private static boolean looking;
@@ -20,7 +20,9 @@ public final class View {
 		long now = System.nanoTime();
 		double seconds = Math.min((now - lastFrame) / 1e9, 0.1);
 		lastFrame = now;
-		double target = held(Modules.ZOOM) ? Modules.ZOOM_AMOUNT.get() : 1;
+		boolean zooming = held(Modules.ZOOM);
+		if (!zooming) further = 1;
+		double target = zooming ? Math.max(1.1, Modules.ZOOM_AMOUNT.get() * further) : 1;
 		zoom = Modules.ZOOM_SMOOTH.get() ? target + (zoom - target) * Math.exp(-seconds * 16) : target;
 		if (Math.abs(zoom - target) < 0.005) zoom = target;
 
@@ -41,6 +43,13 @@ public final class View {
 
 	private static boolean held(Module m) {
 		return m.enabled() && Minecraft.getInstance().screen == null && SimpleClient.isKeyDown(m.key);
+	}
+
+	/** Takes the mouse wheel while zooming. Returns false when it should change your slot as usual. */
+	public static boolean scroll(int wheel) {
+		if (wheel == 0 || !Modules.ZOOM_SCROLL.get() || !held(Modules.ZOOM)) return false;
+		further = Math.clamp(further * (wheel > 0 ? 1.25 : 0.8), 0.3, 6.0);
+		return true;
 	}
 
 	public static float zoom() {

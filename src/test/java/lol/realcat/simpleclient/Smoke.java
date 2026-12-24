@@ -63,6 +63,10 @@ public final class Smoke {
 			extras();
 			return;
 		}
+		if (Boolean.getBoolean("simpleclient.more")) {
+			SmokeMore.steps();
+			return;
+		}
 		if (Boolean.getBoolean("simpleclient.fx")) {
 			visuals();
 			return;
@@ -196,7 +200,7 @@ public final class Smoke {
 		return file;
 	}
 
-	private static void look(int view, float pitch) {
+	static void look(int view, float pitch) {
 		mc.options.perspective = view;
 		mc.player.pitch = pitch;
 	}
@@ -307,7 +311,7 @@ public final class Smoke {
 		step(20, () -> check(Skins.notice.isEmpty() && !field(Skins.class, "picking").getBoolean(null), "closing it without picking changes nothing"));
 	}
 
-	private static int chatLines(String text) throws ReflectiveOperationException {
+	static int chatLines(String text) throws ReflectiveOperationException {
 		int n = 0;
 		for (var f : net.minecraft.client.gui.chat.ChatGui.class.getDeclaredFields()) if (f.getType() == List.class) {
 			f.setAccessible(true);
@@ -481,7 +485,7 @@ public final class Smoke {
 		}
 	}
 
-	private static void press(int key, boolean down) {
+	static void press(int key, boolean down) {
 		net.minecraft.client.options.KeyBinding.set(key, down);
 	}
 
@@ -812,7 +816,7 @@ public final class Smoke {
 		return count;
 	}
 
-	private static void announce(String line) {
+	static void announce(String line) {
 		mc.getServer().getPlayerManager().sendSystemMessage(new net.minecraft.text.LiteralText(line));
 	}
 
@@ -913,7 +917,7 @@ public final class Smoke {
 		return field(MenuScreen.class, field).getInt(mc.screen);
 	}
 
-	private static java.lang.reflect.Field field(Class<?> in, String name) throws ReflectiveOperationException {
+	static java.lang.reflect.Field field(Class<?> in, String name) throws ReflectiveOperationException {
 		var f = in.getDeclaredField(name);
 		f.setAccessible(true);
 		return f;

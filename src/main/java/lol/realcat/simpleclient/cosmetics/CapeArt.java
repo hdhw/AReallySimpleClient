@@ -428,4 +428,111 @@ final class CapeArt {
 			return c == 'X' ? 0xFFF8EA : c == 'o' ? 0x2A2230 : row == 7 && i % 10 == 4 ? shade(main, 1.35) : base;
 		};
 	}
+
+	static Art honeycomb(int main) {
+		return (x, y, t) -> {
+			// The nearest middle of a grid of hexagons.
+			double best = 99, second = 99;
+			int cell = 0;
+			for (int row = (int) (y / 7.0) - 1; row <= y / 7.0 + 1; row++) for (int col = -1; col <= 5; col++) {
+				double d = Math.hypot(x - col * 8.1 - (row & 1) * 4.05, y - row * 7);
+				if (d < best) {
+					second = best;
+					best = d;
+					cell = row * 31 + col;
+				} else second = Math.min(second, d);
+			}
+			if (second - best < 1.1) return shade(main, 0.62);
+			double full = 0.5 + 0.5 * Math.sin((t + hash(cell, 7)) * TAU);
+			int honey = mix(shade(main, 0.85), shade(main, 1.25), full);
+			return best < 2 && hash(cell, 9) > 0.8 ? 0x3A2A1A : (x + y) % 2 == 0 ? honey : shade(honey, 1.05);
+		};
+	}
+
+	static Art watermelon(int main) {
+		return (x, y, t) -> {
+			double rind = 56 - Math.pow((x - 19.5) / 19.5, 2) * 9;
+			if (y > rind + 3) return shade(0x2F7A3C, 0.85 + 0.35 * (Math.sin(x * 0.9 + Math.sin(y * 0.6)) > 0.2 ? 1 : 0));
+			if (y > rind) return 0xDDF2C0;
+			int col = Math.floorDiv(x, 8), row = Math.floorDiv(y, 11), sx = col * 8 + 2 + (int) (hash(col, row + 60) * 4), sy = row * 11 + 3 + (int) (hash(col, row + 80) * 5);
+			if (y < rind - 5 && Math.abs(x - sx) + Math.max(0, Math.abs(y - sy) - 1) < 1.5) return x == sx && y == sy - 1 ? 0x6A5A55 : 0x2A1C20;
+			return shade(main, 1.12 - y * 0.004 + noise(x / 3.0, y / 3.0, 64) * 0.12 - (rind - y < 4 ? 0.05 : 0));
+		};
+	}
+
+	static Art circuit(int main) {
+		return (x, y, t) -> {
+			int gx = x % 8, gy = y % 8, cell = x / 8 + y / 8 * 5;
+			boolean across = hash(cell, 131) > 0.45, down = hash(cell, 132) > 0.35;
+			boolean wire = across && gy == 4 || down && gx == 4;
+			double pad = Math.max(Math.abs(gx - 4), Math.abs(gy - 4));
+			int board = shade(main, 0.2 + 0.03 * hash(x, y));
+			if (hash(cell, 133) > 0.82 && pad <= 3) return pad == 3 ? shade(main, 0.55) : gx == 3 && gy == 3 ? mix(main, 0xFFFFFF, t * 2 % 1 < 0.5 ? 0.8 : 0.1) : 0x15121C;
+			if (pad <= 1 && across && down) return mix(main, 0xFFFFFF, 0.35);
+			if (!wire) return board;
+			// A pulse that runs along the wires.
+			double at = ((across && gy == 4 ? x + y / 8 * 13 : y + x / 8 * 17) / 64.0 - t * 2 + 8) % 1;
+			return mix(shade(main, 0.6), 0xF4FFFF, Math.pow(Math.max(0, 1 - at * 5), 2));
+		};
+	}
+
+	static Art plaid(int main) {
+		return (x, y, t) -> {
+			int a = Math.floorMod(x, 20), b = Math.floorMod(y, 20), c = main;
+			if (a < 8) c = shade(c, 0.62);
+			if (b < 8) c = shade(c, 0.62);
+			if (a == 14 || b == 14) c = mix(c, 0xFFE9B0, 0.7);
+			if (a == 3 || b == 3) c = mix(c, 0x141018, 0.45);
+			return shade(c, (x + y) % 3 == 0 ? 1.12 : 1);
+		};
+	}
+
+	static Art bamboo(int main) {
+		return (x, y, t) -> {
+			int c = ramp(y / 64.0, 0xF3F8DC, 0xCDE8B0, 0x9CCB8C);
+			for (int layer = 0; layer < 2; layer++) for (int i = 0; i < 3; i++) {
+				double middle = 5 + i * 14 + layer * 7 + Math.sin(t * TAU + i + layer * 2) * (64 - y) * 0.022, d = Math.abs(x - middle), half = layer == 0 ? 1.3 : 2.3;
+				int joint = Math.floorMod(y + i * 7 + layer * 4, 16), stem = layer == 0 ? mix(main, 0xCDE8B0, 0.55) : main;
+				if (d < half) c = joint == 0 ? shade(stem, 0.6) : shade(stem, 1.2 - (x - middle + half) / half * 0.22);
+				double leaf = x - middle - half, drop = joint - 2 - leaf * 0.45;
+				if (joint < 9 && leaf > 0 && leaf < 7 && Math.abs(drop) < 1.5 - Math.abs(leaf - 3) * 0.3) c = shade(stem, 0.82);
+			}
+			return c;
+		};
+	}
+
+	static Art candy(int main) {
+		return (x, y, t) -> {
+			double band = Math.floorMod((int) Math.floor(x + y + t * 24), 24);
+			int c = band < 9 ? main : band < 12 ? 0xFFF6F2 : band < 14 ? shade(main, 1.15) : 0xFFF6F2;
+			return shade(c, 1.04 - 0.1 * Math.abs(x - 14) / 26.0 + (Math.abs(x - 11) < 1.2 ? 0.08 : 0));
+		};
+	}
+
+	static Art rain(int main) {
+		return (x, y, t) -> {
+			// Lights of a street, out of focus behind a wet window.
+			int c = ramp(y / 64.0, 0x141B33, shade(main, 0.5), 0x1A1830);
+			for (int i = 0; i < 9; i++) {
+				double d = Math.hypot(x - hash(i, 141) * 40, y - 18 - hash(i, 142) * 40), r = 3 + hash(i, 143) * 4;
+				if (d < r) c = mix(c, i % 3 == 0 ? 0xFFB45C : i % 3 == 1 ? main : 0xFF6F91, 0.42 + (d > r - 1 ? 0.18 : 0));
+			}
+			for (int i = 0; i < 9; i++) {
+				double px = 2 + i * 4.4 + hash(i, 144) * 2, at = ((t * (1 + i % 2) + hash(i, 145)) % 1) * 84 - 10, d = Math.hypot((x - px) * 1.1, y - at);
+				if (Math.abs(x - px) < 0.8 && y < at && y > at - 18) c = mix(c, 0xDCEBFF, 0.3 * (1 - (at - y) / 18));
+				if (d < 1.7) c = mix(c, 0xF2F8FF, 0.75 - d * 0.2);
+			}
+			return x == 19 || y == 30 ? 0x2B2536 : x == 20 || y == 31 ? 0x453B55 : c;
+		};
+	}
+
+	static Art disco(int main) {
+		return (x, y, t) -> {
+			int cx = x / 5, cy = y / 5;
+			if (x % 5 == 4 || y % 5 == 4) return 0x15121E;
+			double wave = Math.sin((t * 2 + (cx + cy) / 10.0) * TAU), own = Math.sin((t * (1 + (cx * 7 + cy * 3) % 3) + hash(cx, cy + 150)) * TAU);
+			int c = java.awt.Color.HSBtoRGB((float) (hash(cx, cy + 160) * 0.3 + t), 0.65f, 1) & 0xFFFFFF;
+			return shade(mix(mix(main, c, 0.6), 0xFFFFFF, x % 5 == 1 && y % 5 == 1 ? 0.35 : 0), 0.5 + 0.28 * wave + 0.22 * own);
+		};
+	}
 }

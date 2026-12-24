@@ -1,6 +1,6 @@
 package lol.realcat.simpleclient.cosmetics;
 
-import lol.realcat.simpleclient.SimpleClient;
+import lol.realcat.simpleclient.Modules;
 import lol.realcat.simpleclient.cosmetics.Cosmetics.Slot;
 import lol.realcat.simpleclient.ui.Type;
 import lol.realcat.simpleclient.ui.Ui;
@@ -110,10 +110,18 @@ public final class PetFollower {
 		return pet == null || System.currentTimeMillis() - said > TALK_MS ? null : words;
 	}
 
-	/** Draws the speech bubble. */
+	/** Whether the pet has a bubble or a name over it. */
+	public static boolean talks() {
+		return pet != null && (Modules.PET_TALK.enabled() && words() != null || Modules.PET_NAME.enabled() && !Modules.PET_NAME_TEXT.get().isBlank());
+	}
+
+	/** Draws the speech bubble, or the pet's name while it's quiet. */
 	public static void speech(float t) {
-		String line = words();
-		if (line == null) return;
+		String line = Modules.PET_TALK.enabled() ? words() : null;
+		if (line == null) {
+			name(Modules.PET_NAME_TEXT.get().strip(), t);
+			return;
+		}
 		double p = (System.currentTimeMillis() - said) / (double) TALK_MS, in = Math.min(1, p * 16), out = Math.min(1, (1 - p) * 12), size = (1 - Math.pow(1 - in, 3)) * out;
 		if (size < 0.02) return;
 		GlStateManager.pushMatrix();
@@ -123,6 +131,15 @@ public final class PetFollower {
 		Ui.round(-w / 2, -16, w, 16, 8, 0xF0FFFFFF, 0xF0FFF0EA);
 		Ui.round(-3, -1, 5, 5, 2.5, 0xF0FFF0EA, 0xF0FFF0EA);
 		Type.STRONG.center(line, -w / 2, w, -8, 0xFF2A2230);
+		GlStateManager.popMatrix();
+	}
+
+	private static void name(String name, float t) {
+		double w = Type.STRONG.width(name) + 12, tall = kind instanceof Cosmetic.Pet k && k.flies() ? 1.75 : Math.max(pet.height, 0.7) + 0.35;
+		GlStateManager.pushMatrix();
+		lol.realcat.simpleclient.fx.WorldFx.billboard(mid(pet.prevX, pet.x, t), mid(pet.prevY, pet.y, t) + tall, mid(pet.prevZ, pet.z, t), 0.014);
+		Ui.round(-w / 2, -14, w, 14, 7, 0xA01A1524, 0xA01A1524);
+		Type.STRONG.center(name, -w / 2, w, -7, 0xFFFFFFFF);
 		GlStateManager.popMatrix();
 	}
 

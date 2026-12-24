@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.8.0
+
+70 new mods, 143 in total. Anything loud is off until you turn it on.
+
+- **Waypoints:** press N to mark where you stand. Beams and labels in the world, dots on the compass, a page in the menu, and one that adds itself where you last died.
+- **HUD (26):** compass, inventory view, FPS graph, lowest FPS, mouse strokes, arrow, block, pearl and resource counters, bow charge, food info, movement status, server speed, players online, block info, XP to next level, distance walked, view angles, portal coordinates, light level, weather, date, texture packs, session bests, countdown and your own text.
+- **PvP:** low health glow, kill sound, steady camera, no stuck arrows and durability warning. Custom Crosshair has new shapes, and Kill Effect has confetti and fireworks.
+- **Chat:** chat filter, highlighted words, friends with a star, three quick messages on keys, chat faces, right click to copy, keep chat, smooth chat and chat background.
+- **Fun:** comic hits, fireworks when a game ends, footprints, hat of light, pet names, and a tiny, giant or upside down you.
+- **Visual:** color moods, cinematic bars, nick hider, clean name tags, item labels, item details, clear inventory, smooth hotbar, no pumpkin blur, hide your armor and chunk borders. Scroll while zooming to go further, and the scoreboard can be resized, moved up and see-through.
+- **Speed:** fast world switch, fewer particles, hide things and menu FPS.
+- **Tools** (a new group): key notes, reconnect button, confirm disconnect, copy screenshots, skip front view and break reminder.
+- **Cosmetics (13):** 8 capes (Honeycomb, Watermelon, Circuit Board, Plaid, Bamboo, Candy Cane, Rainy Window, Dance Floor) and 5 hats (Jack-o'-lantern, Traffic Cone, Cupcake, Graduation Cap, Antennae). 140 in total.
+- **Emotes (8):** Salute, Shrug, Facepalm, Zombie, Push-ups, Meditate, Running Man and Take a Bow. 24 in total.
+
 ## 0.7.0
 
 - Whisker is now called AReallySimpleClient. Your settings, skins and capes move from `config/whisker` to `config/areallysimpleclient` the first time you start it.

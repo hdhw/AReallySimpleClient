@@ -27,13 +27,15 @@ public final class WorldFx {
 		NowPlaying.want(air || pill, air && Modules.LYRICS_ANY.get() || pill && Modules.LYRICS_PILL.any.get());
 		if (air || pill) Lyrics.tick();
 		Trails.tick(mc);
+		Places.tick(mc);
+		Party.tick(mc);
 		Emotes.tick(mc);
 	}
 
 	public static void render(float t) {
 		Minecraft mc = Minecraft.getInstance();
-		boolean pet = Modules.PET_TALK.enabled() && PetFollower.words() != null;
-		if (mc.player == null || !pet && !Trails.busy() && !Modules.LYRICS.enabled() && !Modules.SPARKLES.enabled()) return;
+		boolean pet = PetFollower.talks(), places = Places.busy();
+		if (mc.player == null || !pet && !places && !Party.busy() && !Trails.busy() && !Modules.LYRICS.enabled() && !Modules.SPARKLES.enabled()) return;
 		var view = mc.getEntityRenderDispatcher();
 		camX = view.cameraX;
 		camY = view.cameraY;
@@ -46,9 +48,12 @@ public final class WorldFx {
 		GlStateManager.disableCull();
 		GlStateManager.depthMask(false);
 		Trails.render(mc, t);
+		if (places) Places.render(mc, t);
+		if (Party.busy()) Party.render(t);
 		if (Modules.SPARKLES.enabled()) Sparkles.render();
 		if (pet) PetFollower.speech(t);
 		if (Modules.LYRICS.enabled()) AirLyrics.render(mc, t);
+		if (places) Places.waypoints(mc);
 		GlStateManager.depthMask(true);
 		GlStateManager.enableCull();
 		GlStateManager.blendFuncSeparate(770, 771, 1, 0);
@@ -73,7 +78,7 @@ public final class WorldFx {
 	}
 
 	/** Starts plain coloured quads. */
-	static BufferBuilder begin() {
+	public static BufferBuilder begin() {
 		GlStateManager.disableTexture();
 		GlStateManager.enableBlend();
 		GlStateManager.blendFuncSeparate(770, 771, 1, 771);
@@ -85,11 +90,33 @@ public final class WorldFx {
 	}
 
 	/** {@code alpha} runs from 0 to 1 and replaces the one in the colour. Coordinates are relative to the camera. */
-	static void vertex(BufferBuilder out, double x, double y, double z, int rgb, double alpha) {
+	public static void vertex(BufferBuilder out, double x, double y, double z, int rgb, double alpha) {
 		out.vertex(x, y, z).color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, (int) (Math.clamp(alpha, 0.0, 1.0) * 255)).nextVertex();
 	}
 
-	static void end() {
+	/** A bar along one of the axes, drawn as two crossed strips. */
+	static void box(BufferBuilder out, double x0, double y0, double z0, double x1, double y1, double z1, int rgb, double alpha) {
+		double mx = (x0 + x1) / 2, my = (y0 + y1) / 2, mz = (z0 + z1) / 2, dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+		if (dy > dx && dy > dz) {
+			quad(out, x0, y0, mz, x1, y0, mz, x1, y1, mz, x0, y1, mz, rgb, alpha);
+			quad(out, mx, y0, z0, mx, y0, z1, mx, y1, z1, mx, y1, z0, rgb, alpha);
+		} else if (dx > dz) {
+			quad(out, x0, y0, mz, x1, y0, mz, x1, y1, mz, x0, y1, mz, rgb, alpha);
+			quad(out, x0, my, z0, x1, my, z0, x1, my, z1, x0, my, z1, rgb, alpha);
+		} else {
+			quad(out, mx, y0, z0, mx, y0, z1, mx, y1, z1, mx, y1, z0, rgb, alpha);
+			quad(out, x0, my, z0, x1, my, z0, x1, my, z1, x0, my, z1, rgb, alpha);
+		}
+	}
+
+	private static void quad(BufferBuilder out, double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double dx, double dy, double dz, int rgb, double alpha) {
+		vertex(out, ax, ay, az, rgb, alpha);
+		vertex(out, bx, by, bz, rgb, alpha);
+		vertex(out, cx, cy, cz, rgb, alpha);
+		vertex(out, dx, dy, dz, rgb, alpha);
+	}
+
+	public static void end() {
 		Tesselator.getInstance().end();
 		GlStateManager.shadeModel(GL11.GL_FLAT);
 		GlStateManager.enableAlphaTest();

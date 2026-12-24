@@ -1,16 +1,17 @@
 package lol.realcat.simpleclient.mixin;
 
-import lol.realcat.simpleclient.*;
 import com.llamalad7.mixinextras.injector.*;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.*;
+import lol.realcat.simpleclient.*;
 import net.minecraft.client.*;
+import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.entity.*;
 import net.minecraft.entity.living.LivingEntity;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
 
-import net.minecraft.client.render.entity.LivingEntityRenderer;
 
 @Mixin(LivingEntityRenderer.class)
 abstract class LivingEntityRendererMixin {
@@ -40,5 +41,11 @@ abstract class LivingEntityRendererMixin {
 	@ModifyArg(method = SETUP, at = @At(value = "INVOKE", target = PUT, ordinal = 3, remap = false))
 	private float simpleclient$strength(float v) {
 		return Modules.HIT_COLOR.enabled() ? Modules.HURT_TINT_STRENGTH.get().floatValue() / 100 : v;
+	}
+
+	/** Sneaking players get their name tag from here. */
+	@ModifyExpressionValue(method = "renderNameTag(Lnet/minecraft/entity/living/LivingEntity;DDD)V", at = @At(value = "CONSTANT", args = "floatValue=0.25"))
+	private float simpleclient$box(float dark) {
+		return Modules.CLEAN_NAMES.enabled() ? 0 : dark;
 	}
 }

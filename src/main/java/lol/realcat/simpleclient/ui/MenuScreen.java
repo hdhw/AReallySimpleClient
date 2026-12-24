@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import lol.realcat.simpleclient.ChatTools;
 import lol.realcat.simpleclient.Colors;
 import lol.realcat.simpleclient.HudModule;
 import lol.realcat.simpleclient.Module;
@@ -21,7 +22,7 @@ import org.lwjgl.input.Mouse;
 /** The menu: one small window. A mod's settings open in place of the list. */
 public final class MenuScreen extends Panel {
 	static final int PAD = 12, BAR = 30, ROUND = 12, ROW = 22;
-	private static final List<String> PAGES = List.of("Mods", "Wardrobe", "Skin", "Profiles");
+	private static final List<String> PAGES = List.of("Mods", "Wardrobe", "Skin", "Waypoints", "Profiles");
 	private static String page = "Mods";
 	/** The category shown, or null for all of them. */
 	private static Category filter;
@@ -30,6 +31,7 @@ public final class MenuScreen extends Panel {
 
 	private final Wardrobe wardrobe = new Wardrobe(this);
 	private final SkinPage skins = new SkinPage(this, wardrobe);
+	private final WaypointPage waypoints = new WaypointPage(this);
 	private boolean bindingKey, opened;
 	private Runnable slider;
 	private String notice = "";
@@ -93,6 +95,7 @@ public final class MenuScreen extends Panel {
 			case "Mods" -> mods();
 			case "Wardrobe" -> wardrobe.draw();
 			case "Skin" -> skins.draw();
+			case "Waypoints" -> waypoints.draw();
 			default -> profiles();
 		}
 	}
@@ -122,7 +125,7 @@ public final class MenuScreen extends Panel {
 	}
 
 	private static String label(Category c) {
-		return switch (c) { case HUD -> "HUD"; case PVP -> "PvP"; case CHAT -> "Chat"; case FUN -> "Fun"; case VISUAL -> "Visual"; case PERFORMANCE -> "Speed"; };
+		return switch (c) { case HUD -> "HUD"; case PVP -> "PvP"; case CHAT -> "Chat"; case FUN -> "Fun"; case VISUAL -> "Visual"; case PERFORMANCE -> "Speed"; case TOOLS -> "Tools"; };
 	}
 
 	private void mods() {
@@ -224,7 +227,7 @@ public final class MenuScreen extends Panel {
 		double content = ROW * 2 + 8;
 		for (Setting<?> s : m.settings) content += height(s, w);
 		double at = list("settings", x, from, w, bottom - from - 2, content);
-		line(x, at, m.holdKey ? "Hold key" : "Toggle key");
+		line(x, at, m.holdKey ? "Hold key" : m.press != null ? "Key" : "Toggle key");
 		button(bindingKey ? "Press a key" : SimpleClient.keyName(m.key), null, x + w - 80, at + 3, 80, 16, bindingKey, () -> bindingKey = !bindingKey);
 		at += ROW;
 		for (Setting<?> s : m.settings) {
@@ -319,6 +322,8 @@ public final class MenuScreen extends Panel {
 		if (m == Modules.AUTO_GG) return "<" + you + "> " + Modules.GG_MESSAGE.get();
 		if (m == Modules.NAME_PING) return "<Steve> hi " + you + "!";
 		if (m == Modules.CHAT_TIME) return "\u00a77[18:42]\u00a7r <Steve> hi";
+		if (m == Modules.HIGHLIGHT) return "\u00a7e\u00a7l> \u00a7r<Steve> anyone up for a duel?";
+		if (m == Modules.CHAT_FACES) return "<" + you + "> " + ChatTools.faces(":shrug: :heart: :star:");
 		if (m == Modules.STACK_CHAT) return "<Steve> hi \u00a77(x3)";
 		return null;
 	}
@@ -446,7 +451,13 @@ public final class MenuScreen extends Panel {
 			stopTyping();
 		} else if (typing != null) {
 			typing.keyPressed(chr, key);
-			if (typing == field("search", 32)) toTop("mods");
+			if (typing == field("search", 32)) {
+				toTop("mods");
+				if (typing.getText().equalsIgnoreCase("meow") && minecraft.player != null) {
+					minecraft.player.playSound("mob.cat.meow", 1, 1);
+					lol.realcat.simpleclient.fx.Party.confetti(minecraft.player.x, minecraft.player.y + 1.5, minecraft.player.z);
+				}
+			}
 		} else if (key == Keyboard.KEY_ESCAPE && picked != null) {
 			back();
 		} else if (key == Keyboard.KEY_ESCAPE || key == SimpleClient.MENU_KEY) {

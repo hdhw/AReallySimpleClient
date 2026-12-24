@@ -1,21 +1,22 @@
 package lol.realcat.simpleclient.mixin;
 
-import lol.realcat.simpleclient.*;
 import com.llamalad7.mixinextras.injector.*;
 import com.llamalad7.mixinextras.injector.wrapoperation.*;
+import lol.realcat.simpleclient.*;
+import lol.realcat.simpleclient.ChatTools;
+import lol.realcat.simpleclient.Stats;
 import net.minecraft.client.*;
-import net.minecraft.entity.*;
-import com.llamalad7.mixinextras.injector.wrapoperation.*;
 import net.minecraft.client.gui.chat.ChatGui;
+import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.*;
+import net.minecraft.network.packet.s2c.play.*;
+import net.minecraft.text.LiteralText;
+import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
 
-import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.network.packet.s2c.play.*;
-import net.minecraft.text.LiteralText;
-import net.minecraft.text.Text;
 
 @Mixin(ClientPlayNetworkHandler.class)
 abstract class NetworkHandlerMixin {
@@ -28,6 +29,8 @@ abstract class NetworkHandlerMixin {
 	private void simpleclient$chat(ChatGui chat, Text message, Operation<Void> add) {
 		String line = message.getString();
 		AutoChat.onChat(line);
+		if (ChatTools.hidden(line)) return;
+		if (ChatTools.highlighted(line)) message = new LiteralText("\u00a7e\u00a7l> \u00a7r").append(message);
 		Text shown = Modules.CHAT_TIME.enabled() ? new LiteralText(AutoChat.clock()).append(message) : message;
 		if (!Modules.STACK_CHAT.enabled() || line.isBlank()) {
 			simpleclient$last = "";
@@ -53,5 +56,10 @@ abstract class NetworkHandlerMixin {
 	private void simpleclient$death(EntityEventS2CPacket packet, CallbackInfo ci) {
 		Entity entity = packet.getEntity(world);
 		if (entity != null && packet.getEvent() == 3) Combat.onDeath(entity);
+	}
+
+	@Inject(method = "handleWorldTime", at = @At("TAIL"))
+	private void simpleclient$time(CallbackInfo ci) {
+		Stats.timePacket();
 	}
 }

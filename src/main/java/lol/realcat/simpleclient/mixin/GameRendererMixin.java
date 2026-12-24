@@ -1,18 +1,20 @@
 package lol.realcat.simpleclient.mixin;
 
-import net.minecraft.client.render.platform.GlStateManager;
-import lol.realcat.simpleclient.fx.*;
-import lol.realcat.simpleclient.*;
 import com.llamalad7.mixinextras.injector.*;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.sugar.Local;
+import lol.realcat.simpleclient.*;
+import lol.realcat.simpleclient.Stats;
+import lol.realcat.simpleclient.fx.*;
 import net.minecraft.client.*;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.platform.GlStateManager;
 import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
 
-import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
-import net.minecraft.client.render.GameRenderer;
 
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
@@ -20,6 +22,7 @@ abstract class GameRendererMixin {
 
 	@Inject(method = "render(FJ)V", at = @At("HEAD"))
 	private void simpleclient$frame(float tickDelta, long start, CallbackInfo ci) {
+		Stats.frame();
 		View.update();
 	}
 
@@ -32,6 +35,7 @@ abstract class GameRendererMixin {
 	@Inject(method = "render(FJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;renderWorld(FJ)V", shift = At.Shift.AFTER))
 	private void simpleclient$blur(float tickDelta, long start, CallbackInfo ci) {
 		ScreenFx.blur(minecraft);
+		ScreenFx.picture(minecraft);
 	}
 
 	@ModifyArg(method = {"setupCamera", "renderItemInHand", "render(IFJ)V", "renderClouds"}, index = 1, at = @At(value = "INVOKE", target = "Lorg/lwjgl/util/glu/Project;gluPerspective(FFFF)V", remap = false))
@@ -106,5 +110,11 @@ abstract class GameRendererMixin {
 	@ModifyExpressionValue(method = "applyHurtCam", at = @At(value = "CONSTANT", args = "floatValue=14.0"))
 	private float simpleclient$hurtCam(float tilt) {
 		return Modules.HURT_CAMERA.enabled() ? tilt * Modules.HURT_STRENGTH.get().floatValue() / 100 : tilt;
+	}
+
+	/** The hand has its own call to this, so it keeps bobbing. */
+	@WrapWithCondition(method = "setupCamera", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;applyViewBobbing(F)V"))
+	private boolean simpleclient$steady(GameRenderer renderer, float tickDelta) {
+		return !Modules.STEADY_CAMERA.enabled();
 	}
 }
