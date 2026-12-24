@@ -1,0 +1,47 @@
+# Changelog
+
+## 0.5.0
+
+- Whisker is open source.
+- Throw yourself: grab your character in the wardrobe and fling it across the menu. It flops, bounces off the edges, sees stars and pops back up.
+- Mini You: a small you that follows you around in the same outfit. Hold G to grab it, let go to throw it.
+- 23 new cosmetics, 127 in total: 9 kinds of ears, 10 tails (a new kind), 2 cat capes, :3 and Star Eyes.
+- 8 new emotes, 16 in total: Paws Up, Star Jumps, Headbang, Air Guitar, Robot, Squat Kicks, Cartwheel and Nap. Scroll on the wheel to see them all.
+- `gradlew prismZip` makes a file that Prism Launcher can import.
+
+## 0.4.0
+
+- Lyrics from Spotify, floating in the air in front of you or above your head, lit up as they are sung. Also as a pill on the HUD.
+- Emote wheel on B: wave, clap, dab, floss, disco, backflip, sit and T-pose.
+- Player trail, trails behind your own shots, jump rings and sparkles.
+- Four painted skies: Galaxy, Aurora, Sunset and Candy, with shooting stars.
+- Your pet talks, and cheers when you win a fight.
+- Hand view, item physics, motion blur, stretched view, click pulse and hit sounds.
+- Paw Coins aura.
+- 56 mods, up from 41. Everything loud is off by default.
+
+## 0.3.0
+
+- New menu, built from scratch: mods on the left, a live preview with every setting on the right, and three pages (Mods, Wardrobe, Profiles). Six menu colours.
+- Wardrobe: you, big on screen, wearing everything at once. Spin yourself around, or press Surprise me.
+- Kill Say and Auto GG, with your own messages and a short wait so they look typed.
+- 41 mods, up from 22. New: hit marker, hit color, hit particles, kill effects, low fire, name ping, chat time, ping numbers, block outline, time changer, clear weather, speed, direction, server, play time, memory and healing.
+- Cosmetics went from 52 to 103, with two new kinds: face pieces and auras. 21 of the 24 capes are animated.
+- Every mod can be reset to its defaults, and right-clicking something in the HUD editor opens its settings.
+
+## 0.2.0
+
+- New look for every Whisker menu: smooth rounded corners at any size, a clean font, icons, switches, short animations and a cat on the window.
+- Feature cards show the real HUD element, and colours are picked from swatches.
+- The menu picks its own size, so it looks the same at every GUI scale.
+- Title screen, vanilla buttons and option sliders match.
+- Cosmetics went from 20 to 52: 15 capes, 14 hats, 8 wings, 15 pets. 32 are new and 13 are redrawn; the vanilla animals stay as they were.
+- Capes bend and ripple like cloth. 12 of the 15 are animated.
+- 10 colours for every cosmetic except vanilla animals and your own PNGs.
+- The menu tries things on you while you point at them.
+- Argentum's direct rendering is on for new installs.
+
+## 0.1.0
+
+- First version: HUD, PvP and visual features, Max FPS mode, cosmetics, profiles, HUD editor, own title screen.
+- One-command install into Prism Launcher with a desktop shortcut.

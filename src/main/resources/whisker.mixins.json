@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "lol.realcat.whisker.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["ButtonWidgetMixin", "CameraMixin", "CapeLayerMixin", "EntityRenderDispatcherMixin", "GameGuiMixin", "GameMenuScreenMixin", "GameRendererMixin", "HumanoidModelMixin", "InteractionManagerMixin", "ItemEntityRendererMixin", "ItemInHandRendererMixin", "KeyBindingMixin", "LivingEntityMixin", "LivingEntityRendererMixin", "MinecraftMixin", "NetworkHandlerMixin", "OptionSliderMixin", "PlayerRendererMixin", "PlayerTabOverlayMixin", "TitleScreenMixin", "WorldMixin", "WorldRendererMixin"],
+	"injectors": {"defaultRequire": 1}
+}

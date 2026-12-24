@@ -1,0 +1,1 @@
+{"schemaVersion": 1, "id": "whisker-smoke", "version": "1", "environment": "client", "mixins": ["whisker-smoke.mixins.json"]}

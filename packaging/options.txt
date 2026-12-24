@@ -1,0 +1,9 @@
+renderDistance:12
+guiScale:2
+maxFps:260
+fboEnable:true
+fancyGraphics:true
+ao:2
+snooperEnabled:false
+enableVsync:false
+mipmapLevels:4

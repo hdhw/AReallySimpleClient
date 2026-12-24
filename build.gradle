@@ -1,0 +1,130 @@
+plugins {
+	id 'fabric-loom' version '1.18-SNAPSHOT'
+	id 'ploceus' version '1.18-SNAPSHOT'
+}
+
+base { archivesName = 'whisker-client' }
+
+loom {
+	mods { whisker { sourceSet sourceSets.main } }
+}
+
+ploceus { setIntermediaryGeneration(2) }
+
+configurations {
+	shipped { transitive = false }
+	gameLoader { transitive = false }
+}
+
+repositories {
+	mavenCentral()
+	exclusiveContent {
+		forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+		filter { includeGroup 'maven.modrinth' }
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	mappings ploceus.featherMappings(project.feather_build)
+
+	// Performance mods the client ships with. They are downloaded, never bundled in our jar.
+	shipped 'maven.modrinth:argentum:1.3.2'
+	shipped 'maven.modrinth:pylon:0.3.3'
+	shipped 'maven.modrinth:sarcio:1.2.1'
+	shipped 'maven.modrinth:osl:0.22.2'
+	gameLoader "net.fabricmc:fabric-loader:${project.loader_version}"
+	gameLoader "net.ornithemc:calamus-intermediary-gen2:${project.minecraft_version}"
+
+	testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test { useJUnitPlatform() }
+
+processResources {
+	def version = project.version
+	inputs.property 'version', version
+	filesMatching('fabric.mod.json') { expand 'version': version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = 'UTF-8'
+	it.options.release = 21
+}
+
+// Runs the built client the way it is installed, driven by src/test/.../Smoke.java.
+def benchMode = providers.gradleProperty('bench').getOrNull()
+def smokeJar = tasks.register('smokeJar', Jar) {
+	archiveClassifier = 'smoke-dev'
+	from sourceSets.test.output
+}
+def remapSmokeJar = tasks.register('remapSmokeJar', net.fabricmc.loom.task.RemapJarTask) {
+	inputFile = smokeJar.flatMap { it.archiveFile }
+	archiveClassifier = 'smoke'
+	classpath.from sourceSets.main.output
+	addNestedDependencies = false
+}
+def smokeMods = tasks.register('smokeMods', Sync) {
+	from remapSmokeJar
+	if (benchMode != 'vanilla') from configurations.shipped, remapJar
+	into 'run/mods'
+}
+tasks.register('runSmoke', JavaExec) {
+	dependsOn smokeMods, 'downloadAssets', 'extractNatives'
+	workingDir = file('run')
+	mainClass = 'net.fabricmc.loader.impl.launch.knot.KnotClient'
+	classpath = files(configurations.gameLoader, configurations.loaderLibraries, configurations.minecraftRuntimeLibraries,
+			new File(gradle.gradleUserHomeDir, "caches/fabric-loom/${project.minecraft_version}/minecraft-client.jar"))
+	jvmArgs '-Xmx1200M', '--enable-native-access=ALL-UNNAMED', '-Dfabric.gameVersion=1.8.9', '-Dfabric.fixPackageAccess=true',
+			"-Djava.library.path=${file('.gradle/loom-cache/natives/1.8.9')}"
+	if (providers.gradleProperty('profile').getOrNull() != null) jvmArgs '-XX:StartFlightRecording=filename=profile.jfr,settings=profile', '-XX:+UnlockDiagnosticVMOptions', '-XX:+DebugNonSafepoints'
+	def extraFlags = providers.gradleProperty('jvm').getOrNull()
+	if (extraFlags) jvmArgs extraFlags.split(' ')
+	def size = providers.gradleProperty('size').getOrElse('1280x720').split('x')
+	if (benchMode) systemProperty 'whisker.bench', benchMode
+	args '--version', '1.8.9', '--gameDir', '.', '--assetsDir', new File(gradle.gradleUserHomeDir, 'caches/fabric-loom/assets'),
+			'--assetIndex', '1.8.9-1.8', '--accessToken', '0', '--userProperties', '{}', '--username', 'Whisker', '--width', size[0], '--height', size[1]
+}
+
+// `gradlew install` puts the client in its own Prism Launcher folder and adds a desktop shortcut.
+// Safe to run again: it replaces the client and its mods, and leaves worlds, settings and profiles alone.
+def instance = new File(System.getenv('APPDATA') ?: '.', 'PrismLauncher/instances/Whisker')
+// Clears out older versions by name, so mods you add yourself stay.
+def removeOldMods = tasks.register('removeOldMods', Delete) {
+	delete fileTree(new File(instance, 'minecraft/mods')) { include 'whisker-client-*.jar', 'argentum-*.jar', 'pylon-*.jar', 'sarcio-*.jar', 'osl-*.jar' }
+}
+def installMods = tasks.register('installMods', Copy) {
+	dependsOn removeOldMods
+	from configurations.shipped, remapJar
+	into new File(instance, 'minecraft/mods')
+}
+def installFiles = tasks.register('installFiles', Copy) {
+	from('packaging') { include 'mmc-pack.json', 'patches/**', 'whisker.ico' }
+	from('packaging') {
+		include 'instance.cfg', 'options.txt', 'config/**'
+		eachFile { if (name != 'instance.cfg') path = "minecraft/$path"; if (new File(instance, path).exists()) exclude() }
+		includeEmptyDirs = false
+	}
+	into instance
+}
+// `gradlew prismZip` makes a file that Prism Launcher can import, for people who don't build it themselves.
+// The performance mods aren't in it, because Argentum may not be passed on.
+tasks.register('prismZip', Zip) {
+	archiveFileName = "whisker-prism-${project.version}.zip"
+	destinationDirectory = layout.buildDirectory.dir('libs')
+	from('packaging') { include 'instance.cfg', 'mmc-pack.json', 'patches/**', 'whisker.ico' }
+	from('src/main/resources/assets/whisker/icon.png') { rename { 'whisker.png' } }
+	into('minecraft') { from('packaging') { include 'options.txt', 'config/**' } }
+	into('minecraft/mods') { from remapJar }
+}
+def installIcon = tasks.register('installIcon', Copy) {
+	from('src/main/resources/assets/whisker/icon.png') { rename { 'whisker.png' } }
+	into new File(instance, '../../icons')
+}
+tasks.register('install', Exec) {
+	dependsOn installMods, installFiles, installIcon
+	commandLine 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file('packaging/shortcut.ps1'), '-Instance', instance
+}

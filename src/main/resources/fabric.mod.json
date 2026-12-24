@@ -1,0 +1,18 @@
+{
+	"schemaVersion": 1,
+	"id": "whisker",
+	"version": "${version}",
+	"name": "Whisker Client",
+	"description": "A fast PvP client with cosmetics.",
+	"license": "MIT",
+	"environment": "client",
+	"mixins": [
+		"whisker.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.0",
+		"minecraft": "1.8.9",
+		"java": ">=21"
+	},
+	"icon": "assets/whisker/icon.png"
+}
