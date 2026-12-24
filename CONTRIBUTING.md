@@ -1,6 +1,6 @@
 # Contributing
 
-Bug reports, cosmetics, emotes and features are all welcome. Cats get reviewed first.
+Bug reports, cosmetics, emotes and features are all welcome.
 
 1. Fork, branch, and make your change. Small pull requests are easier to say yes to.
 2. Run `.\gradlew.bat build`, then `.\gradlew.bat runSmoke`. The second one opens the real game, and `run/smoke-report.txt` should have no `FAIL`.
@@ -13,6 +13,6 @@ Bug reports, cosmetics, emotes and features are all welcome. Cats get reviewed f
 - Loud or risky things, but off by default.
 - Only art and code that you made or may share. No files from Minecraft or from other clients.
 
-For a bug, please add your Whisker version, the other mods you have, and `logs/latest.log` from the instance. Look through the log first: it can hold your player name and the servers you joined.
+For a bug, please add your AReallySimpleClient version, the other mods you have, and `logs/latest.log` from the instance. Look through the log first: it can hold your player name and the servers you joined.
 
 What you send in is shared under the [MIT license](LICENSE).

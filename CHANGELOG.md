@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+- Whisker is now called AReallySimpleClient. Your settings, skins and capes move from `config/whisker` to `config/areallysimpleclient` the first time you start it.
+- The cat is gone from the menu, the title screen and the icon. Cat cosmetics and pets are still in the wardrobe.
+- When updating, you can delete `whisker-client-*.jar` from the mods folder. If it stays, only the new one loads.
+
 ## 0.6.0
 
 - Change your skin while you play: **Skin > Add PNG** puts it on at once, without relogging. 64x64 and 64x32 both work, arms are detected, and it stays on after a restart. Only you see it.

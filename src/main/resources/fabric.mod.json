@@ -1,23 +1,24 @@
 {
 	"schemaVersion": 1,
-	"id": "whisker",
+	"id": "areallysimpleclient",
 	"version": "${version}",
-	"name": "Whisker Client",
+	"provides": ["whisker"],
+	"name": "AReallySimpleClient",
 	"description": "A fast PvP client with cosmetics.",
 	"license": "MIT",
 	"environment": "client",
 	"entrypoints": {
 		"preLaunch": [
-			"lol.realcat.whisker.Desktop"
+			"lol.realcat.simpleclient.Desktop"
 		]
 	},
 	"mixins": [
-		"whisker.mixins.json"
+		"simpleclient.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.20.0",
 		"minecraft": "1.8.9",
 		"java": ">=21"
 	},
-	"icon": "assets/whisker/icon.png"
+	"icon": "assets/areallysimpleclient/icon.png"
 }

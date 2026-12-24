@@ -1,0 +1,2 @@
+{"required": true, "package": "lol.realcat.simpleclient.smoke", "compatibilityLevel": "JAVA_21", "client": ["HeldKeyMixin", "NoInputMixin",
+		"SmokeMixin"], "injectors": {"defaultRequire": 1}}

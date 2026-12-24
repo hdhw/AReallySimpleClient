@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "lol.realcat.simpleclient.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["ButtonWidgetMixin", "CameraMixin", "CapeLayerMixin", "ChatGuiMixin", "ClientPlayerEntityMixin", "EntityRenderDispatcherMixin", "GameGuiMixin", "GameMenuScreenMixin", "GameRendererMixin", "HumanoidModelMixin", "InteractionManagerMixin", "ItemEntityRendererMixin", "ItemInHandRendererMixin", "ItemRendererMixin", "KeyBindingMixin", "LivingEntityMixin", "LivingEntityRendererMixin", "MinecraftMixin", "NetworkHandlerMixin", "OptionSliderMixin", "PlayerRendererMixin", "PlayerTabOverlayMixin", "PrimedTntRendererMixin", "TitleScreenMixin", "WorldMixin", "WorldRendererMixin"],
+	"injectors": {"defaultRequire": 1}
+}

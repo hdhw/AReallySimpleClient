@@ -3,10 +3,10 @@ plugins {
 	id 'ploceus' version '1.18-SNAPSHOT'
 }
 
-base { archivesName = 'whisker-client' }
+base { archivesName = 'areallysimpleclient' }
 
 loom {
-	mods { whisker { sourceSet sourceSets.main } }
+	mods { areallysimpleclient { sourceSet sourceSets.main } }
 }
 
 ploceus { setIntermediaryGeneration(2) }
@@ -84,17 +84,17 @@ tasks.register('runSmoke', JavaExec) {
 	def extraFlags = providers.gradleProperty('jvm').getOrNull()
 	if (extraFlags) jvmArgs extraFlags.split(' ')
 	def size = providers.gradleProperty('size').getOrElse('1280x720').split('x')
-	if (benchMode) systemProperty 'whisker.bench', benchMode
+	if (benchMode) systemProperty 'simpleclient.bench', benchMode
 	args '--version', '1.8.9', '--gameDir', '.', '--assetsDir', new File(gradle.gradleUserHomeDir, 'caches/fabric-loom/assets'),
-			'--assetIndex', '1.8.9-1.8', '--accessToken', '0', '--userProperties', '{}', '--username', 'Whisker', '--width', size[0], '--height', size[1]
+			'--assetIndex', '1.8.9-1.8', '--accessToken', '0', '--userProperties', '{}', '--username', 'Simple', '--width', size[0], '--height', size[1]
 }
 
 // `gradlew install` puts the client in its own Prism Launcher folder and adds a desktop shortcut.
 // Safe to run again: it replaces the client and its mods, and leaves worlds, settings and profiles alone.
-def instance = new File(System.getenv('APPDATA') ?: '.', 'PrismLauncher/instances/Whisker')
+def instance = new File(System.getenv('APPDATA') ?: '.', 'PrismLauncher/instances/AReallySimpleClient')
 // Clears out older versions by name, so mods you add yourself stay.
 def removeOldMods = tasks.register('removeOldMods', Delete) {
-	delete fileTree(new File(instance, 'minecraft/mods')) { include 'whisker-client-*.jar', 'argentum-*.jar', 'pylon-*.jar', 'sarcio-*.jar', 'osl-*.jar' }
+	delete fileTree(new File(instance, 'minecraft/mods')) { include 'areallysimpleclient-*.jar', 'whisker-client-*.jar', 'argentum-*.jar', 'pylon-*.jar', 'sarcio-*.jar', 'osl-*.jar' }
 }
 def installMods = tasks.register('installMods', Copy) {
 	dependsOn removeOldMods
@@ -102,7 +102,7 @@ def installMods = tasks.register('installMods', Copy) {
 	into new File(instance, 'minecraft/mods')
 }
 def installFiles = tasks.register('installFiles', Copy) {
-	from('packaging') { include 'mmc-pack.json', 'patches/**', 'whisker.ico' }
+	from('packaging') { include 'mmc-pack.json', 'patches/**', 'areallysimpleclient.ico' }
 	from('packaging') {
 		include 'instance.cfg', 'options.txt', 'config/**'
 		eachFile { if (name != 'instance.cfg') path = "minecraft/$path"; if (new File(instance, path).exists()) exclude() }
@@ -113,15 +113,15 @@ def installFiles = tasks.register('installFiles', Copy) {
 // `gradlew prismZip` makes a file that Prism Launcher can import, for people who don't build it themselves.
 // The performance mods aren't in it, because Argentum may not be passed on.
 tasks.register('prismZip', Zip) {
-	archiveFileName = "whisker-prism-${project.version}.zip"
+	archiveFileName = "areallysimpleclient-prism-${project.version}.zip"
 	destinationDirectory = layout.buildDirectory.dir('libs')
-	from('packaging') { include 'instance.cfg', 'mmc-pack.json', 'patches/**', 'whisker.ico' }
-	from('src/main/resources/assets/whisker/icon.png') { rename { 'whisker.png' } }
+	from('packaging') { include 'instance.cfg', 'mmc-pack.json', 'patches/**', 'areallysimpleclient.ico' }
+	from('src/main/resources/assets/areallysimpleclient/icon.png') { rename { 'areallysimpleclient.png' } }
 	into('minecraft') { from('packaging') { include 'options.txt', 'config/**' } }
 	into('minecraft/mods') { from remapJar }
 }
 def installIcon = tasks.register('installIcon', Copy) {
-	from('src/main/resources/assets/whisker/icon.png') { rename { 'whisker.png' } }
+	from('src/main/resources/assets/areallysimpleclient/icon.png') { rename { 'areallysimpleclient.png' } }
 	into new File(instance, '../../icons')
 }
 tasks.register('install', Exec) {

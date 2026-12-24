@@ -1,6 +1,6 @@
-# Whisker Client
+# AReallySimpleClient
 
-A free, open source Minecraft 1.8.9 PvP client with its own menus, HUD and cosmetics. Cats included. Every cosmetic is free, and there's nothing to buy.
+A free, open source Minecraft 1.8.9 PvP client with its own menus, HUD and cosmetics. It was called Whisker up to 0.6.0. Every cosmetic is free, and there's nothing to buy.
 
 ![Throwing yourself across the menu, then a small you across the snow](docs/throw.gif)
 ![Outfits with ears and tails, next to Mini You](docs/outfits.png)
@@ -17,23 +17,23 @@ A free, open source Minecraft 1.8.9 PvP client with its own menus, HUD and cosme
 You need Windows and [Prism Launcher](https://prismlauncher.org) with your Microsoft account signed in.
 
 **Without building**
-1. Get `whisker-prism-*.zip` from the [latest release](https://github.com/hdhw/whisker/releases/latest).
+1. Get `areallysimpleclient-prism-*.zip` from the [latest release](https://github.com/hdhw/AReallySimpleClient/releases/latest).
 2. In Prism, choose **Add Instance > Import** and pick the zip.
-3. For the high FPS, download these four and put them in the instance's `mods` folder (**Edit > Mods > Add file**): [Argentum 1.3.2](https://modrinth.com/mod/argentum/version/1.3.2), [Pylon 0.3.3](https://modrinth.com/mod/pylon/version/0.3.3), [Sarcio 1.2.1](https://modrinth.com/mod/sarcio/version/1.2.1) and [OSL 0.22.2](https://modrinth.com/mod/osl/version/0.22.2). Whisker runs without them, only slower. They aren't in the zip because Argentum doesn't allow copies.
+3. For the high FPS, download these four and put them in the instance's `mods` folder (**Edit > Mods > Add file**): [Argentum 1.3.2](https://modrinth.com/mod/argentum/version/1.3.2), [Pylon 0.3.3](https://modrinth.com/mod/pylon/version/0.3.3), [Sarcio 1.2.1](https://modrinth.com/mod/sarcio/version/1.2.1) and [OSL 0.22.2](https://modrinth.com/mod/osl/version/0.22.2). AReallySimpleClient runs without them, only slower. They aren't in the zip because Argentum doesn't allow copies.
 
-To update, swap `whisker-client-*.jar` in the `mods` folder for the new one. Other 1.8.9 setups with [Ornithe](https://ornithemc.net) may work too, but only this one is tested.
+To update, swap `areallysimpleclient-*.jar` in the `mods` folder for the new one. Coming from 0.6.0 or older, take out `whisker-client-*.jar`; your settings, skins and capes move over by themselves. Other 1.8.9 setups with [Ornithe](https://ornithemc.net) may work too, but only this one is tested.
 
 **From source**
 
 With Java 25 installed:
 
 ```powershell
-git clone https://github.com/hdhw/whisker
-cd whisker
+git clone https://github.com/hdhw/AReallySimpleClient
+cd AReallySimpleClient
 .\gradlew.bat install
 ```
 
-This builds Whisker, makes a `Whisker` folder in Prism with all five mods, and puts a shortcut on your desktop. Your other Prism folders are left alone. The first launch downloads Java 25 and the game files. Run the last line again to update; worlds, settings and profiles stay.
+This builds AReallySimpleClient, makes an `AReallySimpleClient` folder in Prism with all five mods, and puts a shortcut on your desktop. Your other Prism folders are left alone. The first launch downloads Java 25 and the game files. Run the last line again to update; worlds, settings and profiles stay.
 
 ## Use
 
@@ -58,7 +58,7 @@ For your own cape, put a PNG in the folder that **Wardrobe > Capes > Your own** 
 1. Open **Skin** in the menu and press **Add PNG**, or drop files in the folder that **Folder** opens.
 2. Pick a 64x64 or 64x32 skin. You wear it right away, without leaving the server.
 
-Only you see it. Other players and your Minecraft account keep your real skin; to change that one, use the Minecraft launcher or website. Whisker keeps a copy of each PNG in `config/whisker/skins`. **Auto** picks slim arms when the picture has no pixels where classic arms would be. **On everyone** puts it on all players on your screen.
+Only you see it. Other players and your Minecraft account keep your real skin; to change that one, use the Minecraft launcher or website. AReallySimpleClient keeps a copy of each PNG in `config/areallysimpleclient/skins`. **Auto** picks slim arms when the picture has no pixels where classic arms would be. **On everyone** puts it on all players on your screen.
 
 **Good to know**
 - **Mini You** is off until you turn it on. It wears what you wear, bounces off blocks, sees stars after a hard hit, then gets up and runs back. It is only a picture: it can't hit, block or push anything, and other players can't see it.
@@ -80,8 +80,8 @@ Measured with version 0.4.0 on a laptop with an i5-13420H and RTX 2050 at 1280x7
 | Median FPS | Looking ahead | 1% low | Looking at the sky | Third person | 40 zombies |
 |---|---|---|---|---|---|
 | Vanilla 1.8.9 | 299 | 176 | 459 | 271 | 248 |
-| Whisker | 981 | 284 | 1268 | 699, wearing one of each | 739 |
-| Whisker, Max FPS mode (6 chunks, fast graphics) | 1192 | 392 | 1345 | 945, wearing one of each | 893 |
+| AReallySimpleClient | 981 | 284 | 1268 | 699, wearing one of each | 739 |
+| AReallySimpleClient, Max FPS mode (6 chunks, fast graphics) | 1192 | 392 | 1345 | 945, wearing one of each | 893 |
 
 Every number is the average of two runs, taken in turns. 0.6.0 took as much time per frame as 0.5.0 when both were tested in turns.
 
@@ -122,7 +122,7 @@ public static final Module FULLBRIGHT = module("fullbright", "Fullbright", "Ligh
 hat("crown", "Crown", 0xFFC23D, Hats::crown);
 ```
 
-**Add something to the world:** draw it from `WorldFx.render`. `runSmoke -Pjvm=-Dwhisker.fx=true` takes pictures of all of these in about a minute and a half, `-Dwhisker.throw=true` does it for throwing, `-Dwhisker.skin=true` for skins, `-Dwhisker.extras=true` for the mods added in 0.6, and `-Dwhisker.gallery=true` for every cosmetic.
+**Add something to the world:** draw it from `WorldFx.render`. `runSmoke -Pjvm=-Dsimpleclient.fx=true` takes pictures of all of these in about a minute and a half, `-Dsimpleclient.throw=true` does it for throwing, `-Dsimpleclient.skin=true` for skins, `-Dsimpleclient.extras=true` for the mods added in 0.6, and `-Dsimpleclient.gallery=true` for every cosmetic.
 
 The code uses [Feather](https://github.com/OrnitheMC/feather-mappings) mappings (build 2) through [Ploceus](https://github.com/OrnitheMC/ploceus) and Fabric Loom. Want to send something in? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -132,7 +132,7 @@ The code uses [Feather](https://github.com/OrnitheMC/feather-mappings) mappings 
 
 ## Not there yet
 
-Ideas that other clients have and Whisker doesn't. Want to build one? Open an issue first.
+Ideas that other clients have and AReallySimpleClient doesn't. Want to build one? Open an issue first.
 
 - Waypoints
 - A skin for one certain player, or by username
@@ -147,8 +147,8 @@ Ideas that other clients have and Whisker doesn't. Want to build one? Open an is
 
 ## Credits
 
-Whisker is [MIT licensed](LICENSE): do what you like with it, keep the notice, no warranty. These are downloaded at install and are not part of this project: [Argentum](https://modrinth.com/mod/argentum) (all rights reserved, so don't share a packed-up copy of the install folder), [Sarcio](https://modrinth.com/mod/sarcio) and [Pylon](https://modrinth.com/mod/pylon) (LGPL-3.0), [Ornithe Standard Libraries](https://modrinth.com/mod/osl) (Apache-2.0).
+AReallySimpleClient is [MIT licensed](LICENSE): do what you like with it, keep the notice, no warranty. These are downloaded at install and are not part of this project: [Argentum](https://modrinth.com/mod/argentum) (all rights reserved, so don't share a packed-up copy of the install folder), [Sarcio](https://modrinth.com/mod/sarcio) and [Pylon](https://modrinth.com/mod/pylon) (LGPL-3.0), [Ornithe Standard Libraries](https://modrinth.com/mod/osl) (Apache-2.0).
 
-All art, icons and models here are drawn by the code or made for Whisker. No game files are in this repo.
+All art, icons and models here are drawn by the code or made for AReallySimpleClient. No game files are in this repo.
 
 NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
